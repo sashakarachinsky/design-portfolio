@@ -29,27 +29,25 @@ body {
 
 
 
-
+h1,h2,h3 {display: block; clear: both; 
+  font-weight: normal;}
 
 
 h1 {
   font-size: 4em;
 
-  display: inline;
   padding: 0 0 16px 0;
 
 }
 
 h2 {
 
-  font-size: 2em;
-  display: inline;
-  font-weight: normal;
+  font-size: 3em;
+
 }
 
 h3 {
   font-size: 2em;
-  display: inline;
 }
 
 
@@ -91,7 +89,7 @@ a:hover {
 
 }
 
-.halfdiv {width: 30%; padding: 0 6vw 0 0; float: left;}
+.halfdiv {width: 25%; padding: 0 6vw 0 0; float: left;}
 
 .series {clear: both; padding: 6vw 0;}
 
