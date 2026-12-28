@@ -321,7 +321,7 @@
 
     const allItems = buildItems();
     const allTags = [...new Set(projects.flatMap(p => p.tags || []))];
-    nav.innerHTML = projects.map(p => `<a href="project.html?p=${p.slug}">${p.title}</a>`).join('');
+    if (nav) nav.innerHTML = projects.map(p => `<a href="project.html?p=${p.slug}">${p.title}</a>`).join('');
 
     const syncUrl = () => {
       const nextParams = new URLSearchParams();
