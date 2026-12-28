@@ -61,6 +61,6 @@ window.PROJECTS = [
     countries: ['vietnam'],
     manifesto: 'Nha Trang in black and white — coastal light, heat, cables and quiet pauses.',
     dir: 'ph/vietnam/nhatrang/bw',
-    count: 54
+    count: 43
   }
 ];
