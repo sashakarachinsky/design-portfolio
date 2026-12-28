@@ -399,7 +399,7 @@ body[data-page="project"] #project-tags { display: none; }
 
 /* Masonry gallery */
 .gallery {
-  --cols: 6;
+  --cols: 5;
   --gap: 10px;
   display: flex;
   align-items: flex-start;
@@ -436,7 +436,7 @@ body[data-page="project"] #project-tags { display: none; }
   height: 100%;
   object-fit: cover;
   display: block;
-  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.06);
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
   will-change: transform;
 }
 
@@ -462,8 +462,6 @@ body[data-page="project"] #project-tags { display: none; }
 }
 
 .tile-meta a { color: rgba(255, 255, 255, 0.45); }
-.tile:hover .tile-meta,
-.tile:hover .tile-meta a { color: rgba(255, 255, 255, 0.8); }
 
 .tile-tags {
   display: inline-flex;
@@ -543,16 +541,16 @@ body[data-page="project"] #project-tags { display: none; }
 .gallery[data-cols="3"] .tile-card-list { gap: 6px; }
 .gallery[data-cols="3"] .tile-card-list a { font-size: 16px; }
 
-.gallery[data-cols="6"] .tile-card,
-.gallery[data-cols="9"] .tile-card { padding: 14px; gap: 8px; }
-.gallery[data-cols="6"] .tile-card-title,
-.gallery[data-cols="9"] .tile-card-title { font-size: 14px; }
-.gallery[data-cols="6"] .tile-card-list a,
-.gallery[data-cols="9"] .tile-card-list a { font-size: 11px; }
+.gallery[data-cols="5"] .tile-card,
+.gallery[data-cols="7"] .tile-card { padding: 14px; gap: 8px; }
+.gallery[data-cols="5"] .tile-card-title,
+.gallery[data-cols="7"] .tile-card-title { font-size: 14px; }
+.gallery[data-cols="5"] .tile-card-list a,
+.gallery[data-cols="7"] .tile-card-list a { font-size: 11px; }
 
-.gallery[data-cols="12"] .tile-card { padding: 10px 8px; gap: 6px; }
-.gallery[data-cols="12"] .tile-card-title { font-size: 11px; }
-.gallery[data-cols="12"] .tile-card-list a { font-size: 9px; }
+.gallery[data-cols="9"] .tile-card { padding: 10px 8px; gap: 6px; }
+.gallery[data-cols="9"] .tile-card-title { font-size: 11px; }
+.gallery[data-cols="9"] .tile-card-list a { font-size: 9px; }
 
 /* Footer */
 .site-footer {
@@ -739,18 +737,27 @@ body[data-page="project"] #project-tags { display: none; }
   top: 20px;
   right: 24px;
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
   z-index: 10060;
 }
 
-.slideshow-filters {
+.slideshow-top-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.slideshow-filters,
+.slideshow-speeds {
   display: inline-flex;
   align-items: center;
   gap: 12px;
 }
 
-.slideshow-filter-btn {
+.slideshow-filter-btn,
+.slideshow-speed-btn {
   background: transparent;
   color: rgba(255, 255, 255, 0.34);
   border: none;
@@ -764,11 +771,13 @@ body[data-page="project"] #project-tags { display: none; }
   transition: color 220ms var(--ease-zero-g), border-color 220ms var(--ease-zero-g);
 }
 
-.slideshow-filter-btn:hover {
+.slideshow-filter-btn:hover,
+.slideshow-speed-btn:hover {
   color: rgba(255, 255, 255, 0.62);
 }
 
-.slideshow-filter-btn.is-active {
+.slideshow-filter-btn.is-active,
+.slideshow-speed-btn.is-active {
   color: rgba(255, 255, 255, 0.72);
   border-bottom-color: rgba(255, 255, 255, 0.32);
 }
@@ -813,4 +822,24 @@ body[data-page="project"] #project-tags { display: none; }
   display: block;
   user-select: none;
   cursor: zoom-in;
+}
+/* No hover effects or white frame (v115): keep parallax translateY, staircase removed */
+.tile-frame {
+  contain: layout style paint;
+}
+
+.tile-frame::before {
+  display: none;
+}
+
+.tile-frame img {
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+  backface-visibility: hidden;
+  transition: opacity 420ms var(--ease-zero-g);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-frame img {
+    transition: none;
+  }
 }

@@ -3,7 +3,7 @@
   const params = new URLSearchParams(location.search);
   const page = document.body.dataset.page;
   const EASE_LERP = 0.085;
-  const DESKTOP_COLS = [3, 6, 9, 12];
+  const DESKTOP_COLS = [3, 5, 7, 9];
   const MOBILE_QUERY = window.matchMedia('(max-width: 768px)');
   const isMobile = () => MOBILE_QUERY.matches;
 
@@ -89,6 +89,30 @@
 
   const startParallaxLoop = () => {
     if (!parallaxState.rafId) parallaxState.rafId = requestAnimationFrame(tickParallax);
+  };
+
+  const RHYTHM_RATIOS = ['4 / 3', '2 / 3', '16 / 10', '1 / 1', '3 / 4', '21 / 9'];
+  const hashRhythmKey = str => {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  };
+
+  const getRhythmSpec = (key, index) => {
+    const h = hashRhythmKey(String(key || index));
+    const blockIdx = Math.floor(index / 7);
+    const posInBlock = index % 7;
+    const bh = hashRhythmKey(`blk-${blockIdx}-${key}`);
+    const clusterLen = (bh % 4) + 1; // 1..4 grouped pauses
+    const isGroupedVoid = (bh % 5 === 0 || bh % 7 === 0) && posInBlock < clusterLen && index > 2;
+    const isSparseVoid = (h % 5 === 0) && index > 1;
+    const isVoid = isGroupedVoid || isSparseVoid;
+    const isSyncopated = !isVoid && (h % 2 === 0);
+    const ratio = RHYTHM_RATIOS[h % RHYTHM_RATIOS.length];
+    return { isVoid, isSyncopated, ratio, voidMark: '' };
   };
 
   const ensureColumns = (galleryEl, count) => {
@@ -206,7 +230,7 @@
 
     document.addEventListener('click', e => {
       const frame = e.target.closest('.tile-frame');
-      if (!frame) return;
+      if (!frame || frame.closest('.is-rhythm-void')) return;
       const gallery = frame.closest('.gallery');
       if (!gallery) return;
       const frames = [...gallery.querySelectorAll('.tile-frame')];
@@ -291,7 +315,7 @@
     });
 
     const storageKey = () => (isMobile() ? 'karachinsky_cols_mobile' : 'karachinsky_cols');
-    const defaultCols = () => (isMobile() ? 1 : 6);
+    const defaultCols = () => (isMobile() ? 1 : 5);
 
     const snapDesktopCols = val => {
       const n = Number(val);
@@ -305,11 +329,12 @@
       const fromUrl = rawColsParam !== null ? snapDesktopCols(rawColsParam) : null;
       if (fromUrl) return fromUrl;
       try {
-        const v56 = localStorage.getItem('karachinsky_cols_v56');
-        if (v56 === '3' || v56 === '6' || v56 === '9' || v56 === '12') return Number(v56);
+        const v89 = localStorage.getItem('karachinsky_cols_v89');
+        if (v89 === '3' || v89 === '5' || v89 === '7' || v89 === '9') return Number(v89);
         localStorage.removeItem('karachinsky_cols');
+        localStorage.removeItem('karachinsky_cols_v56');
       } catch {}
-      return 6;
+      return 5;
     };
 
     let activeTag = (params.get('tag') || params.get('tags') || '').split(',')[0].trim() || null;
@@ -320,12 +345,17 @@
       if (isMobile()) return;
       try {
         localStorage.setItem(storageKey(), String(cols));
-        localStorage.setItem('karachinsky_cols_v56', String(cols));
+        localStorage.setItem('karachinsky_cols_v89', String(cols));
       } catch {}
     };
 
     const allItems = buildItems();
-    const allTags = [...new Set(projects.flatMap(p => p.tags || []))];
+    const desiredTagOrder = ['portraits', 'street', 'b&w', 'color', 'experimental'];
+    const rawTags = [...new Set(projects.flatMap(p => p.tags || []))].filter(t => t !== 'reflection');
+    const allTags = [
+      ...desiredTagOrder.filter(t => rawTags.includes(t)),
+      ...rawTags.filter(t => !desiredTagOrder.includes(t))
+    ];
     if (nav) nav.innerHTML = projects.map(p => `<a href="project.html?p=${p.slug}">${p.title}</a>`).join('');
 
     const syncUrl = () => {
@@ -338,11 +368,11 @@
     };
 
     const applyGalleryCols = value => {
-      const snapped = isMobile() ? 1 : (snapDesktopCols(value) ?? 6);
+      const snapped = isMobile() ? 1 : (snapDesktopCols(value) ?? 5);
       gallery.style.setProperty('--cols', String(snapped));
       gallery.dataset.cols = String(snapped);
       const compact = !isMobile() && snapped >= 9;
-      gallery.style.setProperty('--gap', compact ? '6px' : snapped >= 6 ? '10px' : '16px');
+      gallery.style.setProperty('--gap', compact ? '6px' : snapped >= 5 ? '10px' : '16px');
       gallery.classList.toggle('is-compact', compact);
     };
 
@@ -377,6 +407,9 @@
       manifestoBlock?.classList.toggle('is-hidden', hasFilter);
 
       const filtered = allItems.filter(item => {
+        // ИСКЛЮЧЕНИЕ: цветная Шри-Ланка (srilanka-color) скрыта из главной выдачи и всех тегов,
+        // отображается только при выборе страны 'sri lanka'. Для ЧБ (b&w) исключений нет.
+        if (item.project.slug === 'srilanka-color' && activeCountry !== 'sri lanka') return false;
         if (activeTag && !item.tags.includes(activeTag)) return false;
         if (activeCountry && !item.countries.includes(activeCountry)) return false;
         return true;
@@ -488,7 +521,7 @@
 
     const handleColsChange = () => {
       if (isMobile()) return;
-      const nextCols = snapDesktopCols(colsRange.value) ?? 6;
+      const nextCols = snapDesktopCols(colsRange.value) ?? 5;
       const changed = nextCols !== cols;
       cols = nextCols;
       colsRange.value = String(cols);
@@ -503,8 +536,8 @@
 
     if (colsRange) {
       colsRange.min = '3';
-      colsRange.max = '12';
-      colsRange.step = '3';
+      colsRange.max = '9';
+      colsRange.step = '2';
       colsRange.value = String(cols);
     }
     applyGalleryCols(cols);
@@ -612,7 +645,7 @@
     const validTargetFrame = Number.isInteger(targetFrameNum) && targetFrameNum >= 1 && targetFrameNum <= p.count ? targetFrameNum : null;
 
     const projectGallery = document.getElementById('project-gallery');
-    const projCols = isMobile() ? 1 : 6;
+    const projCols = isMobile() ? 1 : 5;
     projectGallery.style.setProperty('--cols', String(projCols));
     const tileHtmlList = Array.from({ length: p.count }, (_, i) => i + 1).map(n => {
       const frameCountries = (p.photoCountries && p.photoCountries[String(n)]) || p.countries || [];
@@ -675,15 +708,17 @@
     const openBtn = document.getElementById('slideshow-btn');
     const filtersWrap = ss?.querySelector('.slideshow-filters');
     const filterBtns = [...document.querySelectorAll('[data-ss-filter]')];
+    const speedBtns = [...document.querySelectorAll('[data-ss-speed]')];
     if (!ss || !ssImg || !openBtn) return;
 
-    const INTERVAL_MS = 2000;
+    let intervalMs = 3000;
     const allOrderedItems = [];
     projects.forEach((p, pIdx) => {
       const countries = p.countries || [];
       for (let num = 1; num <= p.count; num += 1) {
         const frameCountries = (p.photoCountries && p.photoCountries[String(num)]) || countries;
         allOrderedItems.push({
+          slug: p.slug,
           src: `${p.dir}/${num}.jpg`,
           alt: `${p.title} #${num}`,
           title: p.title,
@@ -785,6 +820,8 @@
       if (!tag && !country) return null;
 
       return allOrderedItems.filter(item => {
+        // ИСКЛЮЧЕНИЕ: цветная Шри-Ланка (srilanka-color) показывается только при фильтре страны 'sri lanka'.
+        if (item.slug === 'srilanka-color' && country !== 'sri lanka') return false;
         if (tag && !(item.tags || []).includes(tag)) return false;
         if (country && !(item.countries || []).map(c => String(c).toLowerCase()).includes(country)) return false;
         return true;
@@ -798,7 +835,7 @@
     };
 
     const matchesFilter = item => {
-      if (Array.isArray(activeProjectItems) || Array.isArray(homeFilteredItems)) return true;
+      if (Array.isArray(activeProjectItems)) return true;
       if (!activeFilter) return true;
       const tags = item.tags || [];
       if (activeFilter === 'bw') return tags.includes('b&w');
@@ -820,12 +857,18 @@
 
     const syncFilterButtons = () => {
       if (filtersWrap) {
-        filtersWrap.style.display = (Array.isArray(activeProjectItems) || Array.isArray(homeFilteredItems)) ? 'none' : '';
+        filtersWrap.style.display = Array.isArray(activeProjectItems) ? 'none' : '';
       }
       const currentState = activeFilter || 'all';
       filterBtns.forEach(btn => {
         const kind = btn.dataset.ssFilter;
         btn.classList.toggle('is-active', currentState === kind);
+      });
+    };
+
+    const syncSpeedButtons = () => {
+      speedBtns.forEach(btn => {
+        btn.classList.toggle('is-active', Number(btn.dataset.ssSpeed) === intervalMs);
       });
     };
 
@@ -850,7 +893,7 @@
       timerId = setInterval(() => {
         if (!ss.classList.contains('active')) return;
         showAt(idx + 1);
-      }, INTERVAL_MS);
+      }, intervalMs);
     };
 
     const requestFullscreenSafe = async () => {
@@ -876,6 +919,7 @@
         : (typeof getHomeSlideshowItems === 'function' ? getHomeSlideshowItems() : getHomeFilteredItemsFallback());
       activeFilter = null;
       syncFilterButtons();
+      syncSpeedButtons();
       rebuildQueue();
       ss.classList.add('active');
       showAt(0);
@@ -904,6 +948,16 @@
         syncFilterButtons();
         rebuildQueue(currentSrc);
         if (queue.length && !ssImg.getAttribute('src')) showAt(0);
+        startTimer();
+      });
+    });
+
+    speedBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextMs = Number(btn.dataset.ssSpeed);
+        if (!Number.isFinite(nextMs) || nextMs <= 0) return;
+        intervalMs = nextMs;
+        syncSpeedButtons();
         startTimer();
       });
     });
@@ -954,4 +1008,5 @@
   };
 
   initSlideshow();
+
 })();

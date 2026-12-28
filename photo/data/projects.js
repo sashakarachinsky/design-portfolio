@@ -4,7 +4,7 @@ window.PROJECTS = [
     title: 'selected b&w works',
     tags: ['b&w'],
     countries: [],
-    manifesto: 'Photography is instant graphics. Blots and empty spaces set a broken, uneven pulse.',
+    manifesto: 'Dots, bursts, lines, and their intersections — roaring visual rhythms of streets and faces.',
     dir: 'ph/bw',
     count: 19
   },
@@ -13,25 +13,27 @@ window.PROJECTS = [
     title: 'nepal / b&w',
     tags: ['b&w', 'street'],
     countries: ['nepal'],
-    manifesto: 'Nepal in black and white.',
+    manifesto: 'Piercing gazes framed by street geometry.',
     dir: 'ph/nepal/bw',
-    count: 10
+    count: 26
   },
+  // ИСКЛЮЧЕНИЕ: srilanka-color скрыта из главной выдачи и всех тегов,
+  // показывается только в фильтре страны 'sri lanka'. Для ЧБ исключений нет.
   {
-    slug: 'color',
-    title: 'selected color works',
-    tags: ['color', 'experimental'],
+    slug: 'srilanka-color',
+    title: 'sri lanka / color',
+    tags: ['color', 'street'],
     countries: ['sri lanka'],
-    manifesto: 'Color is never just color. Saturation, contrast and tone are carefully pushed, pulled and rearranged until the image begins to feel like something remembered rather than something seen.',
-    dir: 'ph/color',
-    count: 19
+    manifesto: 'An exploration of color measurements.',
+    dir: 'ph/srilanka/color',
+    count: 40
   },
   {
     slug: 'blurredthoughts',
     title: 'blurred thoughts',
-    tags: ['color', 'reflection', 'experimental'],
-    countries: ['sri lanka'],
-    manifesto: 'Glass is a natural collage machine. Reflections, transparencies and overlapping layers turn ordinary scenes into something else entirely.',
+    tags: ['color', 'experimental', 'street'],
+    countries: [],
+    manifesto: 'A series of shots where the scene blends with reflections and glass distortions.',
     dir: 'ph/blurredthoughts',
     count: 10
   },
@@ -40,7 +42,7 @@ window.PROJECTS = [
     title: 'portraits',
     tags: ['b&w', 'portraits'],
     countries: ['india'],
-    manifesto: '...',
+    manifesto: 'Staged portraits of people at home and portraits on the streets.',
     dir: 'ph/portraits',
     count: 20
   },
@@ -49,7 +51,7 @@ window.PROJECTS = [
     title: 'hong kong / color',
     tags: ['color', 'street'],
     countries: ['hong kong'],
-    manifesto: 'Hong Kong in color — neon, glass, density and humid night air.',
+    manifesto: 'An interplay of stylish figures straight off fashion magazine covers.',
     dir: 'ph/hk/color',
     count: 22
   },
@@ -58,17 +60,17 @@ window.PROJECTS = [
     title: 'hong kong / b&w',
     tags: ['b&w', 'street'],
     countries: ['hong kong'],
-    manifesto: 'Hong Kong in black and white — vertical geometry, shadows and rhythm.',
+    manifesto: 'Cold detachment, strict geometry, and the magic of faces.',
     dir: 'ph/hk/bw',
-    count: 59
+    count: 58
   },
   {
     slug: 'nhatrang-bw',
     title: 'nha trang / b&w',
     tags: ['b&w', 'street'],
     countries: ['vietnam'],
-    manifesto: 'Nha Trang in black and white — coastal light, heat, cables and quiet pauses.',
+    manifesto: 'Chasing shadows while light plays.',
     dir: 'ph/vietnam/nhatrang/bw',
-    count: 43
+    count: 37
   }
 ];

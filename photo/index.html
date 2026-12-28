@@ -63,7 +63,7 @@
       </div>
       <div class="filter-controls">
         <button type="button" id="slideshow-btn" class="tag-btn slideshow-btn" aria-label="Start slideshow">slideshow</button>
-        <input id="cols-range" type="range" min="3" max="12" value="6" step="3" data-mobile-min="1" data-mobile-max="3" data-mobile-step="1" data-mobile-default="2" aria-label="Columns zoom">
+        <input id="cols-range" type="range" min="3" max="9" value="5" step="2" data-mobile-min="1" data-mobile-max="3" data-mobile-step="1" data-mobile-default="2" aria-label="Columns zoom">
       </div>
     </section>
 
@@ -113,12 +113,19 @@
 
   <div id="slideshow" aria-modal="true" role="dialog" aria-label="Slideshow">
     <div class="slideshow-hud">
-      <div class="slideshow-filters" role="group" aria-label="Slideshow color filter">
-        <button type="button" class="slideshow-filter-btn" data-ss-filter="bw">b&amp;w</button>
-        <button type="button" class="slideshow-filter-btn" data-ss-filter="color">color</button>
-        <button type="button" class="slideshow-filter-btn is-active" data-ss-filter="all">all</button>
+      <div class="slideshow-top-row">
+        <div class="slideshow-filters" role="group" aria-label="Slideshow color filter">
+          <button type="button" class="slideshow-filter-btn" data-ss-filter="bw">b&amp;w</button>
+          <button type="button" class="slideshow-filter-btn" data-ss-filter="color">color</button>
+          <button type="button" class="slideshow-filter-btn is-active" data-ss-filter="all">all</button>
+        </div>
+        <button type="button" id="slideshow-close" class="slideshow-close" aria-label="Close slideshow">&times;</button>
       </div>
-      <button type="button" id="slideshow-close" class="slideshow-close" aria-label="Close slideshow">&times;</button>
+      <div class="slideshow-speeds" role="group" aria-label="Slideshow speed">
+        <button type="button" class="slideshow-speed-btn" data-ss-speed="4500">0.5x</button>
+        <button type="button" class="slideshow-speed-btn is-active" data-ss-speed="3000">1x</button>
+        <button type="button" class="slideshow-speed-btn" data-ss-speed="1500">2x</button>
+      </div>
     </div>
     <div class="slideshow-stage">
       <img id="slideshow-img" src="" alt="">
