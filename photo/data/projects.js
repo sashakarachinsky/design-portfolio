@@ -34,7 +34,7 @@ window.PROJECTS = [
     countries: ['india'],
     manifesto: '...',
     dir: 'ph/portraits',
-    count: 21
+    count: 20
   },
   {
     slug: 'hk-color',
