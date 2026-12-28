@@ -288,7 +288,7 @@ a:hover { opacity: 0.75; }
   min-width: 150px;
   display: none;
   flex-direction: column;
-  background: var(--bg);
+  background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.28);
   z-index: 600;
 }
