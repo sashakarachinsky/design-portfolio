@@ -3,7 +3,9 @@
   const params = new URLSearchParams(location.search);
   const page = document.body.dataset.page;
   const EASE_LERP = 0.085;
-  const ALLOWED_COLS = [3, 6, 9, 12];
+  const DESKTOP_COLS = [3, 6, 9, 12];
+  const MOBILE_QUERY = window.matchMedia('(max-width: 768px)');
+  const isMobile = () => MOBILE_QUERY.matches;
 
   const shuffle = arr => {
     const copy = arr.slice();
@@ -35,15 +37,24 @@
     return shuffle(list);
   };
 
-  const parallaxState = {
-    targets: [],
-    rafId: null
-  };
+  // Parallax (kept, scoped to visible tiles via IntersectionObserver)
+  const parallaxState = { targets: [], rafId: null };
+  const visibleFrames = new WeakSet();
+
+  const visibilityObserver = 'IntersectionObserver' in window
+    ? new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) visibleFrames.add(entry.target);
+          else visibleFrames.delete(entry.target);
+        });
+      }, { rootMargin: '220px 0px' })
+    : null;
 
   const registerParallax = galleryEl => {
     if (!galleryEl) return;
     const frames = [...galleryEl.querySelectorAll('.tile-frame')];
     parallaxState.targets = frames.map(frame => {
+      visibilityObserver?.observe(frame);
       const img = frame.querySelector('img');
       const speed = Number(frame.dataset.speed || 0.16);
       return { frame, img, speed, currentY: 0, targetY: 0 };
@@ -56,9 +67,9 @@
 
     for (const item of parallaxState.targets) {
       if (!item.img || !item.frame.isConnected) continue;
-      const rect = item.frame.getBoundingClientRect();
-      if (rect.bottom < -220 || rect.top > vh + 220) continue;
+      if (visibilityObserver && !visibleFrames.has(item.frame)) continue;
 
+      const rect = item.frame.getBoundingClientRect();
       const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
       const maxShift = Math.max(8, rect.height * 0.08);
       item.targetY = Math.max(-maxShift, Math.min(maxShift, -centerOffset * maxShift * 1.6 * (item.speed / 0.16)));
@@ -70,27 +81,14 @@
       } else {
         item.currentY = item.targetY;
       }
-
       item.img.style.setProperty('--parallax-y', `${item.currentY.toFixed(2)}px`);
     }
 
-    if (needsMore) {
-      parallaxState.rafId = requestAnimationFrame(tickParallax);
-    } else {
-      parallaxState.rafId = null;
-    }
+    parallaxState.rafId = needsMore ? requestAnimationFrame(tickParallax) : null;
   };
 
   const startParallaxLoop = () => {
-    if (!parallaxState.rafId) {
-      parallaxState.rafId = requestAnimationFrame(tickParallax);
-    }
-  };
-
-
-  const getColumnCount = galleryEl => {
-    const val = Number(getComputedStyle(galleryEl).getPropertyValue('--cols'));
-    return Number.isFinite(val) && val > 0 ? Math.round(val) : 6;
+    if (!parallaxState.rafId) parallaxState.rafId = requestAnimationFrame(tickParallax);
   };
 
   const ensureColumns = (galleryEl, count) => {
@@ -113,18 +111,8 @@
     htmlList.forEach((html, i) => {
       tpl.innerHTML = html.trim();
       const node = tpl.content.firstElementChild;
-      if (!node) return;
-      cols[i % cols.length].appendChild(node);
+      if (node) cols[i % cols.length].appendChild(node);
     });
-  };
-
-  const RATIOS = ['3 / 2', '2 / 3', '4 / 3', '16 / 10', '4 / 5'];
-  const ratioForKey = key => {
-    let h = 0;
-    for (let i = 0; i < key.length; i += 1) {
-      h = ((h << 5) - h + key.charCodeAt(i)) | 0;
-    }
-    return RATIOS[Math.abs(h) % RATIOS.length];
   };
 
   const revealImage = img => {
@@ -139,11 +127,8 @@
         frame?.classList.add('is-loaded');
       });
     };
-    if (typeof img.decode === 'function') {
-      img.decode().then(finish).catch(finish);
-    } else {
-      finish();
-    }
+    if (typeof img.decode === 'function') img.decode().then(finish).catch(finish);
+    else finish();
   };
 
   const imageObserver = 'IntersectionObserver' in window
@@ -164,8 +149,7 @@
 
   const observeImages = container => {
     if (!container) return;
-    const imgs = container.querySelectorAll('img[data-src]');
-    imgs.forEach(img => {
+    container.querySelectorAll('img[data-src]').forEach(img => {
       if (imageObserver) {
         imageObserver.observe(img);
       } else {
@@ -195,13 +179,8 @@
       if (!current) return;
       lbImg.src = current.src;
       lbImg.alt = current.alt;
-      if (lbProjectLink) {
-        lbProjectLink.textContent = current.title;
-        lbProjectLink.href = current.href;
-      }
-      if (lbFrame) {
-        lbFrame.textContent = current.frame ? `#${current.frame}` : '';
-      }
+      if (lbProjectLink) { lbProjectLink.textContent = current.title; lbProjectLink.href = current.href; }
+      if (lbFrame) lbFrame.textContent = current.frame ? `#${current.frame}` : '';
       if (current.frame) {
         const cleanParams = new URLSearchParams(location.search);
         cleanParams.delete('frame');
@@ -209,59 +188,36 @@
         history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}#${encodeURIComponent(current.frame)}`);
       }
       if (lbDetails) {
-        const tagList = (current.tags || '')
-          .split('·')
-          .map(s => s.trim())
-          .filter(Boolean);
-        const countryList = (current.countries || '')
-          .split(',')
-          .map(s => s.trim())
-          .filter(Boolean);
-
-        const nodes = [];
-        tagList.forEach(t => {
-          nodes.push(`<a class="lb-meta-link" href="index.html?tag=${encodeURIComponent(t)}" data-lb-tag="${t}">${t}</a>`);
-        });
-        countryList.forEach(c => {
-          nodes.push(`<a class="lb-meta-link" href="index.html?country=${encodeURIComponent(c)}" data-lb-country="${c}">${c}</a>`);
-        });
+        const tagList = (current.tags || '').split('·').map(s => s.trim()).filter(Boolean);
+        const countryList = (current.countries || '').split(',').map(s => s.trim()).filter(Boolean);
+        const nodes = [
+          ...tagList.map(t => `<a class="lb-meta-link" href="index.html?tag=${encodeURIComponent(t)}" data-lb-tag="${t}">${t}</a>`),
+          ...countryList.map(c => `<a class="lb-meta-link" href="index.html?country=${encodeURIComponent(c)}" data-lb-country="${c}">${c}</a>`)
+        ];
         lbDetails.innerHTML = nodes.join('<span class="lb-meta-sep">·</span>');
       }
     };
 
-    const open = (list, i) => {
-      items = list;
-      idx = i;
-      renderCurrent();
-      lb.classList.add('active');
-    };
-
-    const step = d => {
-      if (!items.length) return;
-      idx = (idx + d + items.length) % items.length;
-      renderCurrent();
-    };
+    const open = (list, i) => { items = list; idx = i; renderCurrent(); lb.classList.add('active'); };
+    const step = d => { if (items.length) { idx = (idx + d + items.length) % items.length; renderCurrent(); } };
 
     document.addEventListener('click', e => {
       const frame = e.target.closest('.tile-frame');
       if (!frame) return;
       const gallery = frame.closest('.gallery');
       if (!gallery) return;
-      let frames = [...gallery.querySelectorAll('.tile-frame')];
-      if (page === 'project') {
-        frames.sort((a, b) => Number(a.dataset.frame || 0) - Number(b.dataset.frame || 0));
-      }
+      const frames = [...gallery.querySelectorAll('.tile-frame')];
+      if (page === 'project') frames.sort((a, b) => Number(a.dataset.frame || 0) - Number(b.dataset.frame || 0));
       const list = frames.map(el => {
         const img = el.querySelector('img');
         const slug = el.dataset.slug || '';
         const frameNum = el.dataset.frame || '';
-        const directHref = slug ? `project.html?p=${slug}${frameNum ? `#${encodeURIComponent(frameNum)}` : ''}` : '#';
+        const href = slug ? `project.html?p=${slug}${frameNum ? `#${encodeURIComponent(frameNum)}` : ''}` : '#';
         return {
           src: img?.getAttribute('src') || img?.dataset.src || '',
           alt: img?.getAttribute('alt') || '',
           title: el.dataset.title || '',
-          href: directHref,
-          directHref,
+          href,
           frame: frameNum,
           tags: el.dataset.tags || '',
           countries: el.dataset.countries || ''
@@ -289,20 +245,16 @@
           const tag = metaLink.dataset.lbTag;
           const country = metaLink.dataset.lbCountry;
           closeLightbox();
-          if (tag) {
-            const url = new URL(location.href);
-            url.searchParams.set('tag', tag);
-            location.href = url.toString();
-          } else if (country) {
-            const url = new URL(location.href);
-            url.searchParams.set('country', country);
-            location.href = url.toString();
-          }
+          const url = new URL(location.href);
+          if (tag) url.searchParams.set('tag', tag);
+          else if (country) url.searchParams.set('country', country);
+          location.href = url.toString();
         }
         return;
       }
       if (e.target === lb || e.target === lbImg) closeLightbox();
     });
+
     prev?.addEventListener('click', e => { e.stopPropagation(); step(-1); });
     next?.addEventListener('click', e => { e.stopPropagation(); step(1); });
 
@@ -322,102 +274,64 @@
     const gallery = document.getElementById('home-gallery');
     const clearBtn = document.getElementById('clear-tags');
     const colsRange = document.getElementById('cols-range');
-
-
     const burgerBtn = document.getElementById('burger-btn');
-    burgerBtn?.addEventListener('click', () => {
-      const isOpen = filterBar.classList.toggle('is-menu-open');
-      burgerBtn.setAttribute('aria-expanded', String(isOpen));
-    });
-
     const countryDropdown = document.getElementById('country-dropdown');
     const countryToggle = document.getElementById('country-toggle');
     const countryLabel = document.getElementById('country-label');
     const countryMenu = document.getElementById('country-menu');
 
-    const MOBILE_QUERY = window.matchMedia('(max-width: 768px)');
-    const isMobileCols = () => MOBILE_QUERY.matches;
-    const MOBILE_ALLOWED_COLS = [1, 2, 3];
-    const STORAGE_KEY = isMobileCols() ? 'karachinsky_cols_mobile' : 'karachinsky_cols';
-    const defaultCols = isMobileCols() ? 2 : 3;
+    burgerBtn?.addEventListener('click', () => {
+      const isOpen = filterBar.classList.toggle('is-menu-open');
+      burgerBtn.setAttribute('aria-expanded', String(isOpen));
+    });
 
-    const rawTag = (params.get('tag') || params.get('tags') || '').split(',')[0].trim();
-    let activeTag = rawTag || null;
+    const storageKey = () => (isMobile() ? 'karachinsky_cols_mobile' : 'karachinsky_cols');
+    const defaultCols = () => (isMobile() ? 1 : 3);
 
-    const rawCountry = (params.get('country') || '').trim().toLowerCase();
-    let activeCountry = rawCountry || null;
-
-    const getAllowedCols = () => (isMobileCols() ? MOBILE_ALLOWED_COLS : ALLOWED_COLS);
-
-    const snapCols = val => {
+    const snapDesktopCols = val => {
       const n = Number(val);
       if (!Number.isFinite(n)) return null;
-      const pool = getAllowedCols();
-      let best = pool[0];
-      let bestDist = Math.abs(n - best);
-      for (const c of pool) {
-        const d = Math.abs(n - c);
-        if (d < bestDist) {
-          best = c;
-          bestDist = d;
-        }
-      }
-      return best;
+      return DESKTOP_COLS.reduce((best, c) => (Math.abs(n - c) < Math.abs(n - best) ? c : best), DESKTOP_COLS[0]);
     };
 
-    const syncSliderBounds = () => {
-      if (!colsRange) return;
-      if (isMobileCols()) {
-        colsRange.min = '1';
-        colsRange.max = '3';
-        colsRange.step = '1';
-      } else {
-        colsRange.min = '3';
-        colsRange.max = '12';
-        colsRange.step = '3';
-      }
-    };
-
-    const savedCols = (() => {
+    const getEffectiveCols = () => {
+      if (isMobile()) return 1;
       try {
-        return snapCols(localStorage.getItem(STORAGE_KEY));
+        const saved = snapDesktopCols(localStorage.getItem(storageKey()));
+        return snapDesktopCols(params.get('cols')) ?? saved ?? 3;
       } catch {
-        return null;
+        return snapDesktopCols(params.get('cols')) ?? 3;
       }
-    })();
+    };
 
-    let cols = snapCols(params.get('cols')) ?? savedCols ?? defaultCols;
+    let activeTag = (params.get('tag') || params.get('tags') || '').split(',')[0].trim() || null;
+    let activeCountry = (params.get('country') || '').trim().toLowerCase() || null;
+    let cols = getEffectiveCols();
 
     const persistCols = () => {
-      try {
-        localStorage.setItem(STORAGE_KEY, String(cols));
-      } catch {
-        // ignore storage errors
-      }
+      if (isMobile()) return;
+      try { localStorage.setItem(storageKey(), String(cols)); } catch {}
     };
 
     const allItems = buildItems();
     const allTags = [...new Set(projects.flatMap(p => p.tags || []))];
-
-    nav.innerHTML = projects
-      .map(p => `<a href="project.html?p=${p.slug}">${p.title}</a>`)
-      .join('');
+    nav.innerHTML = projects.map(p => `<a href="project.html?p=${p.slug}">${p.title}</a>`).join('');
 
     const syncUrl = () => {
       const nextParams = new URLSearchParams();
       if (activeTag) nextParams.set('tag', activeTag);
       if (activeCountry) nextParams.set('country', activeCountry);
-      if (cols !== defaultCols) nextParams.set('cols', String(cols));
+      if (!isMobile() && cols !== defaultCols()) nextParams.set('cols', String(cols));
       const qs = nextParams.toString();
       history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
     };
 
     const applyGalleryCols = value => {
-      const snapped = snapCols(value) ?? defaultCols;
+      const snapped = isMobile() ? 1 : (snapDesktopCols(value) ?? 3);
       gallery.style.setProperty('--cols', String(snapped));
       gallery.dataset.cols = String(snapped);
-      const compact = isMobileCols() ? snapped >= 3 : snapped >= 9;
-      gallery.style.setProperty('--gap', compact ? '6px' : snapped >= 6 || (isMobileCols() && snapped === 2) ? '10px' : '16px');
+      const compact = !isMobile() && snapped >= 9;
+      gallery.style.setProperty('--gap', compact ? '6px' : snapped >= 6 ? '10px' : '16px');
       gallery.classList.toggle('is-compact', compact);
     };
 
@@ -428,9 +342,7 @@
     };
 
     const getAvailableCountries = () => {
-      const pool = activeTag
-        ? allItems.filter(item => item.tags.includes(activeTag))
-        : allItems;
+      const pool = activeTag ? allItems.filter(item => item.tags.includes(activeTag)) : allItems;
       const set = new Set();
       pool.forEach(item => (item.countries || []).forEach(c => set.add(c.toLowerCase())));
       return set;
@@ -438,10 +350,7 @@
 
     const renderCountryState = () => {
       const available = getAvailableCountries();
-      if (activeCountry && !available.has(activeCountry)) {
-        activeCountry = null;
-        syncUrl();
-      }
+      if (activeCountry && !available.has(activeCountry)) { activeCountry = null; syncUrl(); }
       countryLabel.textContent = activeCountry || 'countries';
       countryToggle.classList.toggle('is-active', Boolean(activeCountry));
       countryMenu?.querySelectorAll('.country-option').forEach(opt => {
@@ -449,9 +358,7 @@
         opt.hidden = !available.has(c);
         opt.classList.toggle('is-active', c === activeCountry);
       });
-      if (countryDropdown) {
-        countryDropdown.hidden = available.size === 0;
-      }
+      if (countryDropdown) countryDropdown.hidden = available.size === 0;
     };
 
     const renderGallery = () => {
@@ -463,6 +370,11 @@
         if (activeCountry && !item.countries.includes(activeCountry)) return false;
         return true;
       });
+
+      if (!filtered.length) {
+        gallery.innerHTML = '<p>no photos match this filter.</p>';
+        return;
+      }
 
       const tileHtml = item => `
         <figure class="tile" data-key="${item.project.slug}-${item.frame}">
@@ -483,14 +395,6 @@
         </figure>
       `;
 
-      const existingSentinel = document.getElementById('gallery-sentinel');
-      if (existingSentinel) existingSentinel.remove();
-
-      if (!filtered.length) {
-        gallery.innerHTML = '<p>no photos match this filter.</p>';
-        return;
-      }
-
       const projectsCardHtml = `
         <figure class="tile tile-card-wrap" data-key="projects-index-card">
           <div class="tile-card">
@@ -503,11 +407,8 @@
       `;
 
       const tileHtmlList = filtered.map(tileHtml);
-      if (tileHtmlList.length >= 7) {
-        tileHtmlList.splice(7, 0, projectsCardHtml);
-      } else {
-        tileHtmlList.push(projectsCardHtml);
-      }
+      if (tileHtmlList.length >= 7) tileHtmlList.splice(7, 0, projectsCardHtml);
+      else tileHtmlList.push(projectsCardHtml);
 
       gallery.innerHTML = '';
       ensureColumns(gallery, cols);
@@ -517,14 +418,8 @@
       startParallaxLoop();
     };
 
-    const scrollToResults = instant => {
-      window.scrollTo({ top: 0, behavior: instant ? 'auto' : 'smooth' });
-    };
-
-    const closeCountryMenu = () => {
-      countryDropdown?.classList.remove('is-open');
-      countryToggle?.setAttribute('aria-expanded', 'false');
-    };
+    const scrollToResults = instant => window.scrollTo({ top: 0, behavior: instant ? 'auto' : 'smooth' });
+    const closeCountryMenu = () => { countryDropdown?.classList.remove('is-open'); countryToggle?.setAttribute('aria-expanded', 'false'); };
 
     countryToggle?.addEventListener('click', e => {
       e.stopPropagation();
@@ -544,9 +439,7 @@
       scrollToResults(false);
     });
 
-    document.addEventListener('click', e => {
-      if (!e.target.closest('#country-dropdown')) closeCountryMenu();
-    });
+    document.addEventListener('click', e => { if (!e.target.closest('#country-dropdown')) closeCountryMenu(); });
 
     const applyTagFilter = tag => {
       if (!tag) return;
@@ -560,14 +453,12 @@
 
     tagList.addEventListener('click', e => {
       const btn = e.target.closest('[data-tag]');
-      if (!btn) return;
-      applyTagFilter(btn.dataset.tag);
+      if (btn) applyTagFilter(btn.dataset.tag);
     });
 
     gallery.addEventListener('click', e => {
       const tagLink = e.target.closest('[data-tile-tag]');
-      if (!tagLink) return;
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!tagLink || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       e.stopPropagation();
       applyTagFilter(tagLink.dataset.tileTag);
@@ -585,7 +476,8 @@
     });
 
     const handleColsChange = () => {
-      const nextCols = snapCols(colsRange.value) ?? defaultCols;
+      if (isMobile()) return;
+      const nextCols = snapDesktopCols(colsRange.value) ?? 3;
       const changed = nextCols !== cols;
       cols = nextCols;
       colsRange.value = String(cols);
@@ -595,28 +487,29 @@
       if (changed) renderGallery();
     };
 
-    colsRange.addEventListener('input', handleColsChange);
-    colsRange.addEventListener('change', handleColsChange);
+    colsRange?.addEventListener('input', handleColsChange);
+    colsRange?.addEventListener('change', handleColsChange);
 
-    syncSliderBounds();
-    colsRange.value = String(cols);
+    if (colsRange) {
+      colsRange.min = '3';
+      colsRange.max = '12';
+      colsRange.step = '3';
+      colsRange.value = String(cols);
+    }
     applyGalleryCols(cols);
 
     MOBILE_QUERY.addEventListener?.('change', () => {
-      syncSliderBounds();
-      cols = snapCols(colsRange.value) ?? (isMobileCols() ? 2 : 3);
-      colsRange.value = String(cols);
+      cols = getEffectiveCols();
+      if (colsRange) colsRange.value = String(cols);
       applyGalleryCols(cols);
-      persistCols();
       syncUrl();
+      renderGallery();
     });
+
     renderTags();
     renderCountryState();
     renderGallery();
-
-    if (activeTag || activeCountry) {
-      requestAnimationFrame(() => scrollToResults(true));
-    }
+    if (activeTag || activeCountry) requestAnimationFrame(() => scrollToResults(true));
 
     document.getElementById('lightbox')?.addEventListener('click', e => {
       const tagLink = e.target.closest('[data-lb-tag]');
@@ -629,8 +522,7 @@
       if (tagLink) {
         applyTagFilter(tagLink.dataset.lbTag);
       } else if (countryLink) {
-        const country = countryLink.dataset.lbCountry;
-        activeCountry = activeCountry === country ? null : country;
+        activeCountry = activeCountry === countryLink.dataset.lbCountry ? null : countryLink.dataset.lbCountry;
         closeCountryMenu();
         syncUrl();
         renderCountryState();
@@ -659,17 +551,13 @@
       `<a href="project.html?p=${prevP.slug}">&larr; ${prevP.title}</a> · <a href="project.html?p=${nextP.slug}">${nextP.title} &rarr;</a>`;
 
     const hashFrame = (location.hash || '').replace(/^#/, '').trim();
-    const rawTargetFrame = hashFrame || params.get('frame') || '';
-    const targetFrameNum = Number(rawTargetFrame);
-    const validTargetFrame = Number.isInteger(targetFrameNum) && targetFrameNum >= 1 && targetFrameNum <= p.count
-      ? targetFrameNum
-      : null;
+    const targetFrameNum = Number(hashFrame || params.get('frame') || '');
+    const validTargetFrame = Number.isInteger(targetFrameNum) && targetFrameNum >= 1 && targetFrameNum <= p.count ? targetFrameNum : null;
 
-    const frames = Array.from({ length: p.count }, (_, i) => i + 1);
     const projectGallery = document.getElementById('project-gallery');
-    const projCols = window.matchMedia('(max-width: 768px)').matches ? 2 : 6;
+    const projCols = isMobile() ? 1 : 6;
     projectGallery.style.setProperty('--cols', String(projCols));
-    const tileHtmlList = frames.map(n => {
+    const tileHtmlList = Array.from({ length: p.count }, (_, i) => i + 1).map(n => {
       const frameCountries = (p.photoCountries && p.photoCountries[String(n)]) || p.countries || [];
       const isTarget = validTargetFrame === n;
       return `
@@ -713,14 +601,10 @@
     }
   }
 
-
   let scrollDebounce = null;
   window.addEventListener('scroll', () => {
     if (scrollDebounce) return;
-    scrollDebounce = requestAnimationFrame(() => {
-      scrollDebounce = null;
-      startParallaxLoop();
-    });
+    scrollDebounce = requestAnimationFrame(() => { scrollDebounce = null; startParallaxLoop(); });
   }, { passive: true });
   window.addEventListener('resize', startParallaxLoop, { passive: true });
 
