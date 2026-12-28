@@ -684,7 +684,14 @@ body[data-page="project"] .tags { padding-top: 0; align-items: flex-start; }
   }
   .brand-name { font-size: 1.25em; }
   .burger-btn { display: inline-flex; }
-  .filter-bar { align-items: center; padding: 10px 0 12px; margin-bottom: 16px; }
+  .filter-bar {
+    position: sticky;
+    top: 0;
+    align-items: center;
+    padding: 10px 0 12px;
+    margin-bottom: 16px;
+    background: transparent;
+  }
   .bar-left { gap: 12px; align-items: center; }
   .filter-row {
     display: none;
@@ -693,6 +700,7 @@ body[data-page="project"] .tags { padding-top: 0; align-items: flex-start; }
     padding-top: 10px;
     flex-wrap: wrap;
     gap: 8px;
+    overflow-anchor: none;
   }
   .filter-bar.is-menu-open .filter-row { display: flex; }
   .portrait-bio { max-width: 180px; }

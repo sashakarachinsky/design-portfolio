@@ -286,7 +286,7 @@
     });
 
     const storageKey = () => (isMobile() ? 'karachinsky_cols_mobile' : 'karachinsky_cols');
-    const defaultCols = () => (isMobile() ? 1 : 3);
+    const defaultCols = () => (isMobile() ? 1 : 6);
 
     const snapDesktopCols = val => {
       const n = Number(val);
@@ -296,12 +296,15 @@
 
     const getEffectiveCols = () => {
       if (isMobile()) return 1;
+      const rawColsParam = params.get('cols');
+      const fromUrl = rawColsParam !== null ? snapDesktopCols(rawColsParam) : null;
+      if (fromUrl) return fromUrl;
       try {
-        const saved = snapDesktopCols(localStorage.getItem(storageKey()));
-        return snapDesktopCols(params.get('cols')) ?? saved ?? 3;
-      } catch {
-        return snapDesktopCols(params.get('cols')) ?? 3;
-      }
+        const v56 = localStorage.getItem('karachinsky_cols_v56');
+        if (v56 === '3' || v56 === '6' || v56 === '9' || v56 === '12') return Number(v56);
+        localStorage.removeItem('karachinsky_cols');
+      } catch {}
+      return 6;
     };
 
     let activeTag = (params.get('tag') || params.get('tags') || '').split(',')[0].trim() || null;
@@ -310,7 +313,10 @@
 
     const persistCols = () => {
       if (isMobile()) return;
-      try { localStorage.setItem(storageKey(), String(cols)); } catch {}
+      try {
+        localStorage.setItem(storageKey(), String(cols));
+        localStorage.setItem('karachinsky_cols_v56', String(cols));
+      } catch {}
     };
 
     const allItems = buildItems();
@@ -327,7 +333,7 @@
     };
 
     const applyGalleryCols = value => {
-      const snapped = isMobile() ? 1 : (snapDesktopCols(value) ?? 3);
+      const snapped = isMobile() ? 1 : (snapDesktopCols(value) ?? 6);
       gallery.style.setProperty('--cols', String(snapped));
       gallery.dataset.cols = String(snapped);
       const compact = !isMobile() && snapped >= 9;
@@ -477,7 +483,7 @@
 
     const handleColsChange = () => {
       if (isMobile()) return;
-      const nextCols = snapDesktopCols(colsRange.value) ?? 3;
+      const nextCols = snapDesktopCols(colsRange.value) ?? 6;
       const changed = nextCols !== cols;
       cols = nextCols;
       colsRange.value = String(cols);
@@ -508,6 +514,9 @@
 
     renderTags();
     renderCountryState();
+    cols = getEffectiveCols();
+    if (colsRange) colsRange.value = String(cols);
+    applyGalleryCols(cols);
     renderGallery();
     if (activeTag || activeCountry) requestAnimationFrame(() => scrollToResults(true));
 

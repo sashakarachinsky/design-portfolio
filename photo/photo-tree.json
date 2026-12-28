@@ -1,0 +1,63 @@
+{
+  "root": "ph",
+  "total_files": 204,
+  "folders": [
+    {
+      "slug": "bw",
+      "title": "selected b&w works",
+      "dir": "ph/bw",
+      "count": 29
+    },
+    {
+      "slug": "color",
+      "title": "selected color works",
+      "dir": "ph/color",
+      "count": 19
+    },
+    {
+      "slug": "blurredthoughts",
+      "title": "blurred thoughts",
+      "dir": "ph/blurredthoughts",
+      "count": 10
+    },
+    {
+      "slug": "portraits",
+      "title": "portraits",
+      "dir": "ph/portraits",
+      "count": 21
+    },
+    {
+      "slug": "hk-color",
+      "title": "hong kong / color",
+      "dir": "ph/hk/color",
+      "count": 23
+    },
+    {
+      "slug": "hk-bw",
+      "title": "hong kong / b&w",
+      "dir": "ph/hk/bw",
+      "count": 59
+    },
+    {
+      "slug": "nhatrang-bw",
+      "title": "nha trang / b&w",
+      "dir": "ph/vietnam/nhatrang/bw",
+      "count": 43
+    }
+  ],
+  "tree": {
+    "bw": 29,
+    "color": 19,
+    "blurredthoughts": 10,
+    "portraits": 21,
+    "hk": {
+      "color": 23,
+      "bw": 59
+    },
+    "vietnam": {
+      "nhatrang": {
+        "bw": 43
+      }
+    }
+  }
+}
