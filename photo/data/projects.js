@@ -2,12 +2,20 @@ window.PROJECTS = [
   {
     slug: 'bw',
     title: 'selected b&w works',
-    tags: ['b&w', 'street'],
-    countries: ['nepal', 'india'],
-    photoCountries: {'1': ['nepal'], '2': ['india'], '6': ['nepal'], '7': ['nepal'], '11': ['india'], '15': ['india'], '17': ['india'], '18': ['nepal'], '19': ['nepal'], '21': ['nepal'], '22': ['nepal'], '23': ['india'], '24': ['nepal'], '25': ['india'], '26': ['nepal'], '28': ['india']},
+    tags: ['b&w'],
+    countries: [],
     manifesto: 'Photography is instant graphics. Blots and empty spaces set a broken, uneven pulse.',
     dir: 'ph/bw',
-    count: 29
+    count: 19
+  },
+  {
+    slug: 'nepal-bw',
+    title: 'nepal / b&w',
+    tags: ['b&w', 'street'],
+    countries: ['nepal'],
+    manifesto: 'Nepal in black and white.',
+    dir: 'ph/nepal/bw',
+    count: 10
   },
   {
     slug: 'color',
