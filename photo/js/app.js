@@ -161,6 +161,8 @@
     });
   };
 
+  let openLightboxDirect = null;
+
   const initLightbox = () => {
     const lb = document.getElementById('lightbox');
     const lbImg = document.getElementById('lightbox-img');
@@ -199,6 +201,7 @@
     };
 
     const open = (list, i) => { items = list; idx = i; renderCurrent(); lb.classList.add('active'); };
+    openLightboxDirect = open;
     const step = d => { if (items.length) { idx = (idx + d + items.length) % items.length; renderCurrent(); } };
 
     document.addEventListener('click', e => {
@@ -265,6 +268,8 @@
       if (e.key === 'ArrowLeft') step(-1);
     });
   };
+
+  let getHomeSlideshowItems = null;
 
   if (page === 'home') {
     const nav = document.getElementById('series-nav');
@@ -539,6 +544,49 @@
         scrollToResults(false);
       }
     }, true);
+
+    getHomeSlideshowItems = () => {
+      const domFrames = [...document.querySelectorAll('#home-gallery .tile-frame')];
+      if (domFrames.length) {
+        return domFrames.map(el => {
+          const img = el.querySelector('img');
+          const slug = el.dataset.slug || '';
+          const frameNum = Number(el.dataset.frame || 0) || 1;
+          return {
+            src: img?.getAttribute('src') || img?.dataset.src || '',
+            alt: img?.getAttribute('alt') || `${el.dataset.title || ''} #${frameNum}`,
+            title: el.dataset.title || '',
+            href: slug ? `project.html?p=${slug}#${encodeURIComponent(frameNum)}` : '#',
+            tags: (el.dataset.tags || '').split('·').map(s => s.trim()).filter(Boolean),
+            countries: (el.dataset.countries || '').split(',').map(s => s.trim()).filter(Boolean),
+            frame: frameNum
+          };
+        });
+      }
+
+      const currentParams = new URLSearchParams(location.search);
+      const urlTag = (currentParams.get('tag') || currentParams.get('tags') || '').split(',')[0].trim() || null;
+      const urlCountry = (currentParams.get('country') || '').trim().toLowerCase() || null;
+      const tag = activeTag || urlTag;
+      const country = activeCountry || urlCountry;
+
+      return allItems
+        .filter(item => {
+          if (tag && !(item.tags || []).includes(tag)) return false;
+          if (country && !(item.countries || []).map(c => String(c).toLowerCase()).includes(country)) return false;
+          return true;
+        })
+        .map(item => ({
+          src: item.src,
+          alt: `${item.project.title} #${item.frame}`,
+          title: item.project.title,
+          href: `project.html?p=${item.project.slug}#${encodeURIComponent(item.frame)}`,
+          tags: item.tags || [],
+          countries: item.countries || [],
+          pIdx: item.pIdx,
+          frame: item.frame
+        }));
+    };
   }
 
   if (page === 'project') {
@@ -618,4 +666,292 @@
   window.addEventListener('resize', startParallaxLoop, { passive: true });
 
   initLightbox();
+
+  // Slideshow (macOS Preview-like interval, ordered across projects/frames or scoped to current project)
+  const initSlideshow = () => {
+    const ss = document.getElementById('slideshow');
+    const ssImg = document.getElementById('slideshow-img');
+    const closeBtn = document.getElementById('slideshow-close');
+    const openBtn = document.getElementById('slideshow-btn');
+    const filtersWrap = ss?.querySelector('.slideshow-filters');
+    const filterBtns = [...document.querySelectorAll('[data-ss-filter]')];
+    if (!ss || !ssImg || !openBtn) return;
+
+    const INTERVAL_MS = 2000;
+    const allOrderedItems = [];
+    projects.forEach((p, pIdx) => {
+      const countries = p.countries || [];
+      for (let num = 1; num <= p.count; num += 1) {
+        const frameCountries = (p.photoCountries && p.photoCountries[String(num)]) || countries;
+        allOrderedItems.push({
+          src: `${p.dir}/${num}.jpg`,
+          alt: `${p.title} #${num}`,
+          title: p.title,
+          href: `project.html?p=${p.slug}#${encodeURIComponent(num)}`,
+          tags: p.tags || [],
+          countries: frameCountries,
+          pIdx,
+          frame: num
+        });
+      }
+    });
+
+    const getProjectItems = () => {
+      const isProjectPage = page === 'project' || Boolean(document.getElementById('project-gallery'));
+      if (!isProjectPage) return null;
+
+      const slug = (params.get('p') || '').trim();
+      let p = slug ? projects.find(item => item.slug === slug) : null;
+      if (!p) {
+        const firstFrame = document.querySelector('#project-gallery .tile-frame[data-slug]');
+        const domSlug = firstFrame?.dataset.slug;
+        if (domSlug) p = projects.find(item => item.slug === domSlug) || null;
+      }
+      if (!p && slug) {
+        p = projects[0] || null;
+      }
+
+      if (p) {
+        const countries = p.countries || [];
+        const list = [];
+        for (let num = 1; num <= p.count; num += 1) {
+          const frameCountries = (p.photoCountries && p.photoCountries[String(num)]) || countries;
+          list.push({
+            src: `${p.dir}/${num}.jpg`,
+            alt: `${p.title} #${num}`,
+            title: p.title,
+            href: `project.html?p=${p.slug}#${encodeURIComponent(num)}`,
+            tags: p.tags || [],
+            countries: frameCountries,
+            frame: num
+          });
+        }
+        return list;
+      }
+
+      const domFrames = [...document.querySelectorAll('#project-gallery .tile-frame')];
+      if (domFrames.length) {
+        domFrames.sort((a, b) => Number(a.dataset.frame || 0) - Number(b.dataset.frame || 0));
+        return domFrames.map(el => {
+          const img = el.querySelector('img');
+          const frameNum = Number(el.dataset.frame || 0) || 1;
+          const pSlug = el.dataset.slug || '';
+          return {
+            src: img?.dataset.src || img?.getAttribute('src') || '',
+            alt: img?.getAttribute('alt') || `#${frameNum}`,
+            title: el.dataset.title || '',
+            href: pSlug ? `project.html?p=${pSlug}#${encodeURIComponent(frameNum)}` : '#',
+            tags: (el.dataset.tags || '').split('·').map(s => s.trim()).filter(Boolean),
+            countries: (el.dataset.countries || '').split(',').map(s => s.trim()).filter(Boolean),
+            frame: frameNum
+          };
+        });
+      }
+      return [];
+    };
+
+    let activeProjectItems = getProjectItems();
+
+    let activeFilter = null; // null = all, 'bw' = b&w, 'color' = color
+    let queue = [];
+    let idx = 0;
+    let timerId = null;
+    let suppressFullscreenClose = false;
+
+    let homeFilteredItems = null;
+
+    const getHomeFilteredItemsFallback = () => {
+      const domFrames = [...document.querySelectorAll('#home-gallery .tile-frame')];
+      if (domFrames.length) {
+        return domFrames.map(el => {
+          const img = el.querySelector('img');
+          const slug = el.dataset.slug || '';
+          const frameNum = Number(el.dataset.frame || 0) || 1;
+          return {
+            src: img?.getAttribute('src') || img?.dataset.src || '',
+            alt: img?.getAttribute('alt') || `${el.dataset.title || ''} #${frameNum}`,
+            title: el.dataset.title || '',
+            href: slug ? `project.html?p=${slug}#${encodeURIComponent(frameNum)}` : '#',
+            tags: (el.dataset.tags || '').split('·').map(s => s.trim()).filter(Boolean),
+            countries: (el.dataset.countries || '').split(',').map(s => s.trim()).filter(Boolean),
+            frame: frameNum
+          };
+        });
+      }
+
+      const currentParams = new URLSearchParams(location.search);
+      const tag = (currentParams.get('tag') || currentParams.get('tags') || '').split(',')[0].trim() || null;
+      const country = (currentParams.get('country') || '').trim().toLowerCase() || null;
+      if (!tag && !country) return null;
+
+      return allOrderedItems.filter(item => {
+        if (tag && !(item.tags || []).includes(tag)) return false;
+        if (country && !(item.countries || []).map(c => String(c).toLowerCase()).includes(country)) return false;
+        return true;
+      });
+    };
+
+    const getSourcePool = () => {
+      if (Array.isArray(activeProjectItems)) return activeProjectItems;
+      if (Array.isArray(homeFilteredItems)) return homeFilteredItems;
+      return allOrderedItems;
+    };
+
+    const matchesFilter = item => {
+      if (Array.isArray(activeProjectItems) || Array.isArray(homeFilteredItems)) return true;
+      if (!activeFilter) return true;
+      const tags = item.tags || [];
+      if (activeFilter === 'bw') return tags.includes('b&w');
+      if (activeFilter === 'color') return tags.includes('color');
+      return true;
+    };
+
+    const rebuildQueue = (keepSrc = null) => {
+      queue = getSourcePool().filter(matchesFilter);
+      if (!queue.length) {
+        ssImg.removeAttribute('src');
+        ssImg.alt = '';
+        idx = 0;
+        return;
+      }
+      const found = keepSrc ? queue.findIndex(item => item.src === keepSrc) : -1;
+      idx = found >= 0 ? found : 0;
+    };
+
+    const syncFilterButtons = () => {
+      if (filtersWrap) {
+        filtersWrap.style.display = (Array.isArray(activeProjectItems) || Array.isArray(homeFilteredItems)) ? 'none' : '';
+      }
+      const currentState = activeFilter || 'all';
+      filterBtns.forEach(btn => {
+        const kind = btn.dataset.ssFilter;
+        btn.classList.toggle('is-active', currentState === kind);
+      });
+    };
+
+    const showAt = nextIdx => {
+      if (!queue.length) return;
+      // Explicit wrap-around so the last photo loops back to the first
+      idx = nextIdx >= queue.length ? 0 : (nextIdx < 0 ? queue.length - 1 : nextIdx);
+      const current = queue[idx];
+      ssImg.src = current.src;
+      ssImg.alt = current.alt;
+    };
+
+    const stopTimer = () => {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const startTimer = () => {
+      stopTimer();
+      timerId = setInterval(() => {
+        if (!ss.classList.contains('active')) return;
+        showAt(idx + 1);
+      }, INTERVAL_MS);
+    };
+
+    const requestFullscreenSafe = async () => {
+      try {
+        if (!document.fullscreenElement && ss.requestFullscreen) {
+          await ss.requestFullscreen();
+        }
+      } catch {}
+    };
+
+    const exitFullscreenSafe = async () => {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch {}
+    };
+
+    const openSlideshow = () => {
+      activeProjectItems = getProjectItems();
+      homeFilteredItems = Array.isArray(activeProjectItems)
+        ? null
+        : (typeof getHomeSlideshowItems === 'function' ? getHomeSlideshowItems() : getHomeFilteredItemsFallback());
+      activeFilter = null;
+      syncFilterButtons();
+      rebuildQueue();
+      ss.classList.add('active');
+      showAt(0);
+      requestFullscreenSafe();
+      startTimer();
+    };
+
+    const closeSlideshow = ({ keepFullscreen = false } = {}) => {
+      stopTimer();
+      ss.classList.remove('active');
+      if (!keepFullscreen) exitFullscreenSafe();
+    };
+
+    openBtn.addEventListener('click', openSlideshow);
+    closeBtn?.addEventListener('click', closeSlideshow);
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.ssFilter;
+        const currentSrc = ssImg.getAttribute('src') || null;
+        if (kind === 'all') {
+          activeFilter = null;
+        } else {
+          activeFilter = activeFilter === kind ? null : kind;
+        }
+        syncFilterButtons();
+        rebuildQueue(currentSrc);
+        if (queue.length && !ssImg.getAttribute('src')) showAt(0);
+        startTimer();
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (!ss.classList.contains('active')) return;
+      if (e.key === 'Escape') closeSlideshow();
+      if (e.key === 'ArrowRight') {
+        showAt(idx + 1);
+        startTimer();
+      }
+      if (e.key === 'ArrowLeft') {
+        showAt(idx - 1);
+        startTimer();
+      }
+    });
+
+    ssImg.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!ss.classList.contains('active') || !queue.length) return;
+      const current = queue[idx];
+      const lbList = queue.map(item => ({
+        src: item.src,
+        alt: item.alt,
+        title: item.title,
+        href: item.href,
+        frame: String(item.frame || ''),
+        tags: (item.tags || []).join(' · '),
+        countries: (item.countries || []).join(', ')
+      }));
+      suppressFullscreenClose = true;
+      closeSlideshow({ keepFullscreen: false });
+      if (typeof openLightboxDirect === 'function') {
+        openLightboxDirect(lbList, idx);
+      } else if (current) {
+        location.href = current.href;
+      }
+      setTimeout(() => { suppressFullscreenClose = false; }, 100);
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (suppressFullscreenClose) return;
+      if (!document.fullscreenElement && ss.classList.contains('active')) {
+        stopTimer();
+        ss.classList.remove('active');
+      }
+    });
+  };
+
+  initSlideshow();
 })();
