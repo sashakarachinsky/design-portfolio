@@ -1,230 +1,119 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-
   <title>Karachinsky Photo</title>
-
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
   <meta property="og:type" content="website">
-  <meta property="og:image" content="s/preview.jpg" loading="lazy">
+  <meta property="og:image" content="s/preview.jpg">
   <meta property="og:title" content="Karachinsky Photography">
   <meta property="og:description" content="Black & White">
   <meta name="theme-color" content="#080808">
-
   <link rel="icon" type="image/png" href="s/favicon.png">
-  <link rel="stylesheet" href="css/fashion.css">
-  <link rel="stylesheet" href="css/mobile.css">
-
-  <script src="js/java.js"></script>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-
-<body id="topOfTheWorld">
-
+<body id="topOfTheWorld" data-page="home">
   <div id="canvas">
+    <header class="mobile-brand" aria-label="Brand">
+      <a href="index.html" class="brand-name"><strong>sasha karachinsky</strong></a>
+      <span class="bar-role"><i>photographer</i></span>
+      <div class="brand-meta">
+        <a href="mailto:karachinsky@me.com">@</a>
+        <a href="https://instagram.com/kara.cherno">insta</a>
+      </div>
+    </header>
 
-    <h2>sasha karachinsky</h2>
+    <section class="filter-bar" aria-label="Brand and tag filters">
+      <div class="bar-left">
+        <div class="brand-stack desktop-brand">
+          <a href="index.html" class="brand-name"><strong>sasha karachinsky</strong></a>
+          <span class="bar-role"><i>photographer</i></span>
+          <div class="brand-meta">
+            <a href="mailto:karachinsky@me.com">@</a>
+            <a href="https://instagram.com/kara.cherno">insta</a>
+          </div>
+        </div>
+        <button type="button" class="burger-btn" id="burger-btn" aria-expanded="false" aria-controls="filter-row" aria-label="Toggle menu">
+          <svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+            <line x1="0" y1="2" x2="22" y2="2"></line>
+            <line x1="0" y1="8" x2="22" y2="8"></line>
+            <line x1="0" y1="14" x2="22" y2="14"></line>
+          </svg>
+        </button>
+        <div class="filter-row" id="filter-row">
+          <div class="tags" id="tag-list"></div>
+          <div class="country-dropdown" id="country-dropdown">
+            <button type="button" class="tag-btn country-toggle" id="country-toggle" aria-expanded="false" aria-haspopup="listbox">
+              <span id="country-label">countries</span> <span class="caret">&#9662;</span>
+            </button>
+            <div class="country-menu" id="country-menu" role="listbox" aria-label="Filter by country">
+              <button type="button" class="country-option" data-country="india">india</button>
+              <button type="button" class="country-option" data-country="nepal">nepal</button>
+              <button type="button" class="country-option" data-country="vietnam">vietnam</button>
+              <button type="button" class="country-option" data-country="sri lanka">sri lanka</button>
+              <button type="button" class="country-option" data-country="hong kong">hong kong</button>
+            </div>
+          </div>
+          <button type="button" id="clear-tags" class="reset-btn" aria-label="Reset filter">&times;</button>
+        </div>
+      </div>
+      <div class="filter-controls">
+        <input id="cols-range" type="range" min="3" max="12" value="3" step="3" data-mobile-min="1" data-mobile-max="3" data-mobile-step="1" data-mobile-default="2" aria-label="Columns zoom">
+      </div>
+    </section>
 
-    <p>
-      <i>photographer</i>
-      <a href="mailto:karachinsky@me.com">mail</a>
-      <a href="https://instagram.com/kara.cherno">instagram</a>
-      <br>
-    </p>
+    <section class="manifesto-block" id="manifesto-block">
+      <div class="manifesto-row">
+        <div class="halfdiv">
+          I<br><br>
+          Photography is instant graphics.<br><br>
+          Blots and empty spaces serve a single purpose: to set a rhythm.<br><br>
+          Black and white alternate, creating a pulse—usually broken and uneven, like the heartbeat of a living person. Contrary to popular belief.<br><br>
+          I enjoy destroying what I create by every visual means available. Sometimes it irritates me. That irritation is part of the pulse, and it is just as unstable.
+        </div>
+        <div class="halfdiv">
+          II<br><br>
+          People seem to move through the world accompanied by a background sense of bewilderment. Most of the time they barely notice it. Neither do i.<br><br>
+          A person is part of the world's graphic structure. Graphic structures owe nobody harmony, and therefore nobody happiness.<br><br>
+          I celebrate beautiful doubt suddenly shattered by certainty, and certainty stumbling over doubt at the slightest breath of wind.
+        </div>
+        <div class="halfdiv manifesto-photo-wrap">
+          <img src="s/sasha.png" alt="Sasha Karachinsky" class="portrait-bio">
+        </div>
+      </div>
+    </section>
 
-    <p>
-      
-      <a href="#bnw">selected b&w works</a>
-       | <a href="#color">color</a>
-       | <a href="#blurredthoughts">blurred thoughts</a> 
-       | <a href="#portraits">portraits</a> 
-      <br>
-    </p>
+    <main class="gallery" id="home-gallery"></main>
 
-    <div style="clear: both;"></div>
+    <footer class="site-footer">
+      <div class="footer-links">
+        <a href="#topOfTheWorld">&uarr; go to the top</a>
+        <nav class="series-nav" id="series-nav"></nav>
+      </div>
+      <div class="footer-contacts">
+        <i>photographer</i>
+        <a href="mailto:karachinsky@me.com">@</a>
+        <a href="https://instagram.com/kara.cherno">insta</a>
+      </div>
+    </footer>
+  </div>
 
-      <h3>manifesto<br><br></h3>
-
-    <div class="halfdiv">
-      I<br><br>
-
-      Photography is instant graphics.<br><br>
-
-      Blots and empty spaces serve a single purpose: to set a rhythm. <br><br>
-
-      Black and white alternate, creating a pulse—usually broken and uneven, like the heartbeat of a living person. Contrary to popular belief.
-      <br><br>
-
-      I enjoy destroying what I create by every visual means available. Sometimes it irritates me. That irritation is part of the pulse, and it is just as unstable.
-      <br><br>
-
-     <br><br>
-    </div>
-
-    <div class="halfdiv">
-      II<br><br>
-
-      People seem to move through the world accompanied by a background sense of bewilderment. Most of the time they barely notice it. Neither do i.<br><br>
-
-      A person is part of the world's graphic structure. Graphic structures owe nobody harmony, and therefore nobody happiness.<br><br>
-
-      I celebrate beautiful doubt suddenly shattered by certainty, and certainty stumbling over doubt at the slightest breath of wind.<br><br>
-    </div>
-
-    <div class="halfdiv">
-      <img src="s/sasha.png" width="100%">
-      <br><br>
-    </div>
-
-    <br><br>
-
-
-    <h3 id="bnw">selected b&w works<br><br></h3>
-
-    <div class="gallery">
-      <img src="ph/bnw/1.jpg" loading="lazy">
-      <img src="ph/bnw/2.jpg" loading="lazy">
-      <img src="ph/bnw/3.jpg" loading="lazy">
-      <img src="ph/bnw/4.jpg" loading="lazy">
-      <img src="ph/bnw/5.jpg" loading="lazy">
-      <img src="ph/bnw/6.jpg" loading="lazy">
-      <img src="ph/bnw/7.jpg" loading="lazy">
-      <img src="ph/bnw/8.jpg" loading="lazy">
-      <img src="ph/bnw/9.jpg" loading="lazy">
-      <img src="ph/bnw/10.jpg" loading="lazy">
-      <img src="ph/bnw/11.jpg" loading="lazy">
-      <img src="ph/bnw/12.jpg" loading="lazy">
-      <img src="ph/bnw/13.jpg" loading="lazy">
-      <img src="ph/bnw/14.jpg" loading="lazy">
-      <img src="ph/bnw/15.jpg" loading="lazy">
-      <img src="ph/bnw/16.jpg" loading="lazy">
-      <img src="ph/bnw/17.jpg" loading="lazy">
-      <img src="ph/bnw/18.jpg" loading="lazy">
-      <img src="ph/bnw/19.jpg" loading="lazy">
-      <img src="ph/bnw/20.jpg" loading="lazy">
-      <img src="ph/bnw/21.jpg" loading="lazy">
-      <img src="ph/bnw/22.jpg" loading="lazy">
-      <img src="ph/bnw/23.jpg" loading="lazy">
-      <img src="ph/bnw/24.jpg" loading="lazy">
-      <img src="ph/bnw/25.jpg" loading="lazy">
-      <img src="ph/bnw/26.jpg" loading="lazy">
-      <img src="ph/bnw/27.jpg" loading="lazy">
-      <img src="ph/bnw/28.jpg" loading="lazy">
-      <img src="ph/bnw/29.jpg" loading="lazy">
-    </div>
-
-   
-
-    <h3 id="color">selected color works <a href="#topOfTheWorld">&uarr;</a><br><br></h3>
-   <div class="halfdiv">
-      Color is never just color.<br><br>
-Saturation, contrast and tone are carefully pushed, pulled and rearranged until the image begins to feel like something remembered rather than something seen.<br><br>
-I enjoy the artificiality of it. Colors don't owe reality any fidelity. Sometimes they become too much. That's usually when things get interesting.
-      <br><br><br><br>
-    </div>
-
-    <div class="gallery"> 
-      <img src="ph/color/1.jpg" loading="lazy">
-      <img src="ph/color/2.jpg" loading="lazy">
-      <img src="ph/color/3.jpg" loading="lazy">
-      <img src="ph/color/4.jpg" loading="lazy">
-      <img src="ph/color/5.jpg" loading="lazy">
-      <img src="ph/color/6.jpg" loading="lazy">
-      <img src="ph/color/7.jpg" loading="lazy">
-      <img src="ph/color/8.jpg" loading="lazy">
-      <img src="ph/color/9.jpg" loading="lazy">
-      <img src="ph/color/10.jpg" loading="lazy">
-      <img src="ph/color/11.jpg" loading="lazy">
-      <img src="ph/color/12.jpg" loading="lazy">
-      <img src="ph/color/13.jpg" loading="lazy">
-      <img src="ph/color/14.jpg" loading="lazy">
-      <img src="ph/color/15.jpg" loading="lazy">
-      <img src="ph/color/16.jpg" loading="lazy">
-      <img src="ph/color/17.jpg" loading="lazy">
-      <img src="ph/color/18.jpg" loading="lazy">
-      <img src="ph/color/19.jpg" loading="lazy">
-    </div>
-
- 
-
-    <div id="lightbox">
+  <div id="lightbox">
     <span id="prev">&larr;</span>
-    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-content">
+      <img id="lightbox-img" src="" alt="">
+      <div id="lightbox-meta" class="lightbox-meta">
+        <div class="lb-title-row">
+          <a id="lb-project-link" href="#"></a>
+          <span id="lb-frame"></span>
+        </div>
+        <div id="lb-details" class="lb-details"></div>
+      </div>
+    </div>
     <span id="next">&rarr;</span>
-
-
-
   </div>
 
-  <h3 id="blurredthoughts">blurred thoughts <a href="#topOfTheWorld">&uarr;</a><br><br></h3>
-   <div class="halfdiv">
-      Glass is a natural collage machine.<br><br>
-Reflections, transparencies and overlapping layers turn ordinary scenes into something else entirely. People, objects and distant spaces occupy the same frame, often making little sense together.<br><br>
-Sometimes they seem to reveal more about the people inside them than a direct look ever could.
-      <br><br><br><br>
-    </div>
-
-    <div class="gallery">
-      <img src="ph/blurredthoughts/1.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/2.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/3.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/4.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/5.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/6.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/7.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/8.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/9.jpg" loading="lazy">
-      <img src="ph/blurredthoughts/10.jpg" loading="lazy">
-      
- 
-
-    </div>
-
-    <h3 id="portraits">portraits<a href="#topOfTheWorld">&uarr;</a><br><br></h3>
-   <div class="halfdiv">
-      ...
-      <br><br><br><br>
-    </div>
-
-    <div class="gallery">
-      <img src="ph/portraits/1.jpg" loading="lazy">
-      <img src="ph/portraits/2.jpg" loading="lazy">
-      <img src="ph/portraits/3.jpg" loading="lazy">
-      <img src="ph/portraits/4.jpg" loading="lazy">
-      <img src="ph/portraits/5.jpg" loading="lazy">
-      <img src="ph/portraits/6.jpg" loading="lazy">
-      <img src="ph/portraits/7.jpg" loading="lazy">
-      <img src="ph/portraits/8.jpg" loading="lazy">
-      <img src="ph/portraits/9.jpg" loading="lazy">
-      <img src="ph/portraits/10.jpg" loading="lazy">
-      <img src="ph/portraits/11.jpg" loading="lazy">
-      <img src="ph/portraits/12.jpg" loading="lazy">
-      <img src="ph/portraits/13.jpg" loading="lazy">
-      <img src="ph/portraits/14.jpg" loading="lazy">
-      <img src="ph/portraits/15.jpg" loading="lazy">
-      <img src="ph/portraits/16.jpg" loading="lazy">
-      <img src="ph/portraits/17.jpg" loading="lazy">
-      <img src="ph/portraits/18.jpg" loading="lazy">
-      <img src="ph/portraits/19.jpg" loading="lazy">
-      <img src="ph/portraits/20.jpg" loading="lazy">
-      <img src="ph/portraits/21.jpg" loading="lazy">
- 
-
-    </div>
-
-    <p>
-      <i>&uarr;</i>
-      <a href="#topOfTheWorld">go to the top</a>
-      //// write me a
-      <a href="mailto:karachinsky@me.com">mail</a>
-      or visit
-      <a href="https://instagram.com/kara.cherno">instagram</a>
-    </p>
-
-  </div>
-
+  <script src="data/projects.js"></script>
+  <script src="js/app.js"></script>
 </body>
-
 </html>
