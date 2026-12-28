@@ -168,7 +168,9 @@ a:hover { opacity: 0.75; }
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-top: 2px;
+  min-height: 42px;
+  padding-top: 0;
+  transform: translateY(-6px);
 }
 
 .tags {
@@ -182,8 +184,10 @@ a:hover { opacity: 0.75; }
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding-top: 10px;
+  min-height: 42px;
+  padding-top: 0;
   margin-left: auto;
+  transform: translateY(-6px);
 }
 
 #cols-range {
