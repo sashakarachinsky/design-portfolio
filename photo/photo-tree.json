@@ -24,7 +24,7 @@
       "slug": "portraits",
       "title": "portraits",
       "dir": "ph/portraits",
-      "count": 21
+      "count": 20
     },
     {
       "slug": "hk-color",
@@ -49,7 +49,7 @@
     "bw": 29,
     "color": 19,
     "blurredthoughts": 10,
-    "portraits": 21,
+    "portraits": 20,
     "hk": {
       "color": 23,
       "bw": 59
