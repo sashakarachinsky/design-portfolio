@@ -51,7 +51,7 @@ window.PROJECTS = [
     countries: ['hong kong'],
     manifesto: 'Hong Kong in color — neon, glass, density and humid night air.',
     dir: 'ph/hk/color',
-    count: 23
+    count: 22
   },
   {
     slug: 'hk-bw',
