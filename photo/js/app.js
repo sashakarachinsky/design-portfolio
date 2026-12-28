@@ -1009,4 +1009,58 @@
 
   initSlideshow();
 
+  if (page === 'info') {
+    const planeEls = [...document.querySelectorAll('.info-spinner-plane')];
+    const planes = planeEls.map(el => ({
+      el,
+      seed: Number(el.dataset.seed || 0),
+      speed: Number(el.dataset.speed || 0.014),
+      dir: Number(el.dataset.dir || 1),
+      opacity: Number(el.dataset.opacity || 1)
+    }));
+
+    if (planes.length) {
+      const syncPlaneSizes = () => {
+        const vw = window.innerWidth || 1440;
+        for (const p of planes) {
+          const img = p.el.querySelector('img');
+          if (!img) continue;
+          const nw = img.naturalWidth || 1000;
+          const nh = img.naturalHeight || 1000;
+          const ratio = nw / nh;
+          const w = vw;
+          const h = w / ratio;
+          p.el.style.width = `${w.toFixed(1)}px`;
+          p.el.style.height = `${h.toFixed(1)}px`;
+          p.el.style.opacity = String(p.opacity);
+        }
+      };
+
+      planes.forEach(p => {
+        const img = p.el.querySelector('img');
+        if (img && !img.complete) img.addEventListener('load', syncPlaneSizes, { once: true });
+      });
+      syncPlaneSizes();
+      window.addEventListener('resize', syncPlaneSizes, { passive: true });
+
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let t0 = null;
+
+      const tick = ts => {
+        if (t0 === null) t0 = ts;
+        const dt = ts - t0;
+        for (const p of planes) {
+          const deg = p.seed + p.dir * dt * p.speed;
+          p.el.style.transform = `translate(-50%, -50%) rotateY(${deg.toFixed(2)}deg)`;
+        }
+        if (!reduced) requestAnimationFrame(tick);
+      };
+
+      if (reduced) {
+        for (const p of planes) p.el.style.transform = `translate(-50%, -50%) rotateY(${p.seed}deg)`;
+      } else {
+        requestAnimationFrame(tick);
+      }
+    }
+  }
 })();
