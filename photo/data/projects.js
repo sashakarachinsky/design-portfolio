@@ -71,6 +71,6 @@ window.PROJECTS = [
     countries: ['vietnam'],
     manifesto: 'Chasing shadows while light plays.',
     dir: 'ph/vietnam/nhatrang/bw',
-    count: 37
+    count: 34
   }
 ];
