@@ -142,6 +142,7 @@ a:hover { opacity: 0.75; }
 }
 
 .mobile-brand { display: none; }
+.mobile-menu-contacts { display: none; }
 
 .burger-btn {
   display: none;
@@ -329,6 +330,7 @@ a:hover { opacity: 0.75; }
   font-weight: 300;
   line-height: 1;
   cursor: pointer;
+  transform: translate(-5px, -2px);
   transition: color 240ms var(--ease-zero-g);
 }
 
@@ -590,6 +592,7 @@ body[data-page="project"] #project-tags { display: none; }
 #lightbox.active { display: flex; }
 
 #lightbox-content {
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -686,30 +689,200 @@ body[data-page="project"] #project-tags { display: none; }
     margin-bottom: 12px;
   }
   .brand-name { font-size: 1.25em; }
-  .burger-btn { display: inline-flex; }
-  .filter-bar {
-    position: sticky;
-    top: 0;
+  .burger-btn {
+    display: inline-flex;
+    position: relative;
+    z-index: 960;
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+    box-sizing: border-box;
     align-items: center;
-    padding: 10px 0 12px;
+    justify-content: center;
+    align-self: flex-start;
+  }
+  .burger-btn.is-stuck {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+  }
+  .filter-bar {
+    position: static;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding: 0 0 12px;
     margin-bottom: 16px;
     background: transparent;
   }
+  .filter-bar.is-menu-open {
+    z-index: 900;
+  }
+  .filter-bar.is-menu-open .burger-btn {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+    z-index: 960;
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+    box-sizing: border-box;
+  }
   .filter-controls {
+    flex: 0 0 auto;
+    align-self: flex-start;
     padding-top: 0;
     margin-left: auto;
+    transform: none;
   }
-  .bar-left { gap: 12px; align-items: center; }
+  .bar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 12px;
+    align-items: flex-start;
+    padding-left: 0;
+  }
+  body[data-page="info"] .bar-left {
+    padding-left: 0;
+  }
   .filter-row {
     display: none;
-    width: 100%;
-    order: 3;
-    padding-top: 10px;
-    flex-wrap: wrap;
-    gap: 8px;
+    transform: none;
     overflow-anchor: none;
   }
-  .filter-bar.is-menu-open .filter-row { display: flex; }
+  .filter-bar.is-menu-open .filter-row {
+    position: fixed;
+    inset: 0;
+    z-index: 880;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100vw;
+    height: 100dvh;
+    padding: 76px 28px 40px;
+    box-sizing: border-box;
+    background: rgba(14, 14, 14, 0.97);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow-y: auto;
+  }
+  .filter-bar.is-menu-open .tags {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+  .filter-bar.is-menu-open .tag-btn,
+  .filter-bar.is-menu-open .info-nav-btn {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 6px 0;
+    font-family: 'Mersad', monospace;
+    font-weight: 200;
+    font-size: clamp(28px, 8.2vw, 42px);
+    line-height: 1.18;
+    letter-spacing: 0.01em;
+    color: var(--fg);
+    text-align: left;
+    width: 100%;
+    mix-blend-mode: normal;
+  }
+  .filter-bar.is-menu-open .tag-btn:hover,
+  .filter-bar.is-menu-open .tag-btn.is-active,
+  .filter-bar.is-menu-open .info-nav-btn:hover,
+  .filter-bar.is-menu-open .info-nav-btn.is-active {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent);
+    mix-blend-mode: normal;
+  }
+  .filter-bar.is-menu-open .info-nav-label {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .filter-bar.is-menu-open .country-dropdown {
+    width: 100%;
+    margin-top: 0;
+  }
+  .filter-bar.is-menu-open .country-toggle {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 6px 0;
+    font-family: 'Mersad', monospace;
+    font-weight: 200;
+    font-size: clamp(28px, 8.2vw, 42px);
+    line-height: 1.18;
+    letter-spacing: 0.01em;
+    color: var(--fg);
+    text-align: left;
+    width: 100%;
+    mix-blend-mode: normal;
+  }
+  .filter-bar.is-menu-open .country-toggle:hover,
+  .filter-bar.is-menu-open .country-toggle.is-active,
+  .filter-bar.is-menu-open .country-dropdown.is-open .country-toggle {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent);
+    mix-blend-mode: normal;
+  }
+  .filter-bar.is-menu-open .mobile-menu-contacts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .filter-bar.is-menu-open .mobile-menu-divider {
+    display: block;
+    width: 44px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.35);
+    margin: 4px 0 8px;
+  }
+  .filter-bar.is-menu-open .mobile-menu-contacts a {
+    font-family: 'Mersad', monospace;
+    font-weight: 200;
+    font-size: 22px;
+    line-height: 1.25;
+    color: var(--fg);
+    padding: 2px 0;
+  }
+  .filter-bar.is-menu-open .mobile-menu-contacts a:hover {
+    color: var(--accent);
+    opacity: 1;
+  }
+  .filter-bar.is-menu-open .country-menu {
+    position: static;
+    border: none;
+    background: transparent;
+    padding: 4px 0 0 14px;
+    gap: 4px;
+    min-width: 0;
+  }
+  .filter-bar.is-menu-open .country-option {
+    font-family: 'Mersad', monospace;
+    font-weight: 200;
+    font-size: clamp(20px, 5.8vw, 28px);
+    line-height: 1.25;
+    padding: 4px 0;
+    color: var(--fg);
+    background: transparent;
+  }
+  .filter-bar.is-menu-open .country-option:hover,
+  .filter-bar.is-menu-open .country-option.is-active {
+    background: transparent;
+    color: var(--accent);
+  }
+  .filter-bar.is-menu-open .reset-btn {
+    display: none;
+  }
+  .filter-bar.is-menu-open .reset-btn:hover {
+    color: var(--accent);
+  }
   .portrait-bio { max-width: 180px; }
   #home-gallery { --cols: 1; --gap: 16px; }
   .gallery[data-cols="3"] .tile-card { padding: 8px 6px; gap: 4px; }
@@ -885,6 +1058,11 @@ body[data-page="project"] #project-tags { display: none; }
 
 .info-nav-btn.is-active .info-nav-label {
   border-bottom-color: rgba(255, 255, 255, 0.9);
+}
+
+span.info-nav-btn {
+  cursor: default;
+  user-select: none;
 }
 
 .info-hero {

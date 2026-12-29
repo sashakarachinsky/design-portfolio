@@ -51,7 +51,15 @@
     : null;
 
   const registerParallax = galleryEl => {
-    if (!galleryEl) return;
+    if (visibilityObserver) {
+      for (const oldItem of parallaxState.targets) {
+        if (oldItem.frame) visibilityObserver.unobserve(oldItem.frame);
+      }
+    }
+    if (!galleryEl) {
+      parallaxState.targets = [];
+      return;
+    }
     const frames = [...galleryEl.querySelectorAll('.tile-frame')];
     parallaxState.targets = frames.map(frame => {
       visibilityObserver?.observe(frame);
@@ -63,13 +71,18 @@
 
   const tickParallax = () => {
     const vh = window.innerHeight || 900;
-    let needsMore = false;
+    const reads = [];
 
+    // Phase 1: read layout only
     for (const item of parallaxState.targets) {
       if (!item.img || !item.frame.isConnected) continue;
       if (visibilityObserver && !visibleFrames.has(item.frame)) continue;
+      reads.push({ item, rect: item.frame.getBoundingClientRect() });
+    }
 
-      const rect = item.frame.getBoundingClientRect();
+    // Phase 2: write styles only
+    let needsMore = false;
+    for (const { item, rect } of reads) {
       const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
       const maxShift = Math.max(8, rect.height * 0.08);
       item.targetY = Math.max(-maxShift, Math.min(maxShift, -centerOffset * maxShift * 1.6 * (item.speed / 0.16)));
@@ -89,30 +102,6 @@
 
   const startParallaxLoop = () => {
     if (!parallaxState.rafId) parallaxState.rafId = requestAnimationFrame(tickParallax);
-  };
-
-  const RHYTHM_RATIOS = ['4 / 3', '2 / 3', '16 / 10', '1 / 1', '3 / 4', '21 / 9'];
-  const hashRhythmKey = str => {
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i += 1) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  };
-
-  const getRhythmSpec = (key, index) => {
-    const h = hashRhythmKey(String(key || index));
-    const blockIdx = Math.floor(index / 7);
-    const posInBlock = index % 7;
-    const bh = hashRhythmKey(`blk-${blockIdx}-${key}`);
-    const clusterLen = (bh % 4) + 1; // 1..4 grouped pauses
-    const isGroupedVoid = (bh % 5 === 0 || bh % 7 === 0) && posInBlock < clusterLen && index > 2;
-    const isSparseVoid = (h % 5 === 0) && index > 1;
-    const isVoid = isGroupedVoid || isSparseVoid;
-    const isSyncopated = !isVoid && (h % 2 === 0);
-    const ratio = RHYTHM_RATIOS[h % RHYTHM_RATIOS.length];
-    return { isVoid, isSyncopated, ratio, voidMark: '' };
   };
 
   const ensureColumns = (galleryEl, count) => {
@@ -291,6 +280,55 @@
       if (e.key === 'ArrowRight') step(1);
       if (e.key === 'ArrowLeft') step(-1);
     });
+
+    // Touch swipe navigation in lightbox (mobile & touch screens)
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchTracking = false;
+    let touchMoved = false;
+    const SWIPE_THRESHOLD = 48;
+
+    lb.addEventListener('touchstart', e => {
+      if (!lb.classList.contains('active')) return;
+      if (!e.touches || e.touches.length !== 1) {
+        touchTracking = false;
+        return;
+      }
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchTracking = true;
+      touchMoved = false;
+    }, { passive: true });
+
+    lb.addEventListener('touchmove', e => {
+      if (!touchTracking || !e.touches || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        touchMoved = true;
+      }
+    }, { passive: true });
+
+    lb.addEventListener('touchend', e => {
+      if (!touchTracking) return;
+      touchTracking = false;
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+      if (Math.abs(dx) >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        if (dx < 0) step(1);
+        else step(-1);
+        if (touchMoved) {
+          const suppressClick = ev => {
+            ev.preventDefault();
+            ev.stopPropagation();
+          };
+          lb.addEventListener('click', suppressClick, { capture: true, once: true });
+          setTimeout(() => lb.removeEventListener('click', suppressClick, { capture: true }), 250);
+        }
+      }
+    }, { passive: true });
   };
 
   let getHomeSlideshowItems = null;
@@ -309,9 +347,21 @@
     const countryLabel = document.getElementById('country-label');
     const countryMenu = document.getElementById('country-menu');
 
+    const setMobileMenuOpen = open => {
+      filterBar?.classList.toggle('is-menu-open', open);
+      burgerBtn?.setAttribute('aria-expanded', String(open));
+      if (isMobile()) {
+        document.documentElement.style.overflow = open ? 'hidden' : '';
+        document.body.style.overflow = open ? 'hidden' : '';
+      } else {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+      }
+    };
+
     burgerBtn?.addEventListener('click', () => {
-      const isOpen = filterBar.classList.toggle('is-menu-open');
-      burgerBtn.setAttribute('aria-expanded', String(isOpen));
+      const nextOpen = !filterBar.classList.contains('is-menu-open');
+      setMobileMenuOpen(nextOpen);
     });
 
     const storageKey = () => (isMobile() ? 'karachinsky_cols_mobile' : 'karachinsky_cols');
@@ -477,6 +527,7 @@
       const country = opt.dataset.country;
       activeCountry = activeCountry === country ? null : country;
       closeCountryMenu();
+      if (isMobile()) setMobileMenuOpen(false);
       syncUrl();
       renderCountryState();
       renderGallery();
@@ -488,6 +539,7 @@
     const applyTagFilter = tag => {
       if (!tag) return;
       activeTag = activeTag === tag ? null : tag;
+      if (isMobile()) setMobileMenuOpen(false);
       syncUrl();
       renderTags();
       renderCountryState();
@@ -512,6 +564,9 @@
       activeTag = null;
       activeCountry = null;
       closeCountryMenu();
+      if (filterBar?.classList.contains('is-menu-open')) {
+        setMobileMenuOpen(false);
+      }
       syncUrl();
       renderTags();
       renderCountryState();
@@ -543,6 +598,7 @@
     applyGalleryCols(cols);
 
     MOBILE_QUERY.addEventListener?.('change', () => {
+      if (!isMobile()) setMobileMenuOpen(false);
       cols = getEffectiveCols();
       if (colsRange) colsRange.value = String(cols);
       applyGalleryCols(cols);
@@ -550,12 +606,49 @@
       renderGallery();
     });
 
+    const mobileBrand = document.querySelector('.mobile-brand');
+    let burgerAnchorTop = null;
+    let burgerTicking = false;
+
+    const updateBurgerSticky = () => {
+      burgerTicking = false;
+      if (!burgerBtn) return;
+      if (!isMobile()) {
+        burgerBtn.classList.remove('is-stuck');
+        burgerAnchorTop = null;
+        return;
+      }
+      if (filterBar?.classList.contains('is-menu-open')) {
+        burgerBtn.classList.add('is-stuck');
+        return;
+      }
+      if (!burgerBtn.classList.contains('is-stuck')) {
+        const rect = burgerBtn.getBoundingClientRect();
+        if (rect.height > 0) {
+          burgerAnchorTop = rect.top + window.scrollY;
+        }
+      }
+      const threshold = burgerAnchorTop !== null ? burgerAnchorTop - 14 : (mobileBrand?.offsetHeight || 72);
+      burgerBtn.classList.toggle('is-stuck', window.scrollY >= threshold);
+    };
+
+    const scheduleBurgerSticky = () => {
+      if (burgerTicking) return;
+      burgerTicking = true;
+      requestAnimationFrame(updateBurgerSticky);
+    };
+
+    window.addEventListener('scroll', scheduleBurgerSticky, { passive: true });
+    window.addEventListener('resize', () => {
+      burgerBtn?.classList.remove('is-stuck');
+      burgerAnchorTop = null;
+      scheduleBurgerSticky();
+    }, { passive: true });
+
     renderTags();
     renderCountryState();
-    cols = getEffectiveCols();
-    if (colsRange) colsRange.value = String(cols);
-    applyGalleryCols(cols);
     renderGallery();
+    requestAnimationFrame(updateBurgerSticky);
     if (activeTag || activeCountry) requestAnimationFrame(() => scrollToResults(true));
 
     document.getElementById('lightbox')?.addEventListener('click', e => {
@@ -879,6 +972,13 @@
       const current = queue[idx];
       ssImg.src = current.src;
       ssImg.alt = current.alt;
+      if (queue.length > 1) {
+        const nextItem = queue[(idx + 1) % queue.length];
+        if (nextItem?.src) {
+          const preload = new Image();
+          preload.src = nextItem.src;
+        }
+      }
     };
 
     const stopTimer = () => {
@@ -1044,22 +1144,43 @@
       window.addEventListener('resize', syncPlaneSizes, { passive: true });
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let t0 = null;
+      let elapsed = 0;
+      let lastTs = null;
+      let rafId = null;
 
       const tick = ts => {
-        if (t0 === null) t0 = ts;
-        const dt = ts - t0;
+        rafId = null;
+        if (lastTs !== null) elapsed += ts - lastTs;
+        lastTs = ts;
         for (const p of planes) {
-          const deg = p.seed + p.dir * dt * p.speed;
+          const deg = p.seed + p.dir * elapsed * p.speed;
           p.el.style.transform = `translate(-50%, -50%) rotateY(${deg.toFixed(2)}deg)`;
         }
-        if (!reduced) requestAnimationFrame(tick);
+        if (!reduced && !document.hidden) rafId = requestAnimationFrame(tick);
+      };
+
+      const startSpinner = () => {
+        if (reduced || document.hidden || rafId !== null) return;
+        lastTs = null;
+        rafId = requestAnimationFrame(tick);
+      };
+
+      const stopSpinner = () => {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        lastTs = null;
       };
 
       if (reduced) {
         for (const p of planes) p.el.style.transform = `translate(-50%, -50%) rotateY(${p.seed}deg)`;
       } else {
-        requestAnimationFrame(tick);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) stopSpinner();
+          else startSpinner();
+        });
+        startSpinner();
       }
     }
   }

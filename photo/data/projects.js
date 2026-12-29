@@ -29,8 +29,8 @@ window.PROJECTS = [
     count: 40
   },
   {
-    slug: 'blurredthoughts',
-    title: 'blurred thoughts',
+    slug: 'reflectedthoughts',
+    title: 'reflected thoughts',
     tags: ['color', 'experimental', 'street'],
     countries: [],
     manifesto: 'A series of shots where the scene blends with reflections and glass distortions.',
