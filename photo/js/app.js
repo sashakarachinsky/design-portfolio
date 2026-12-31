@@ -1398,12 +1398,31 @@
       }
     };
 
+    const syncPairUrl = pair => {
+      if (!pair || !pair[0] || !pair[1]) return;
+      const l = `${pair[0].slug}.${pair[0].frame}`;
+      const r = `${pair[1].slug}.${pair[1].frame}`;
+      const qs = `?l=${encodeURIComponent(l)}&r=${encodeURIComponent(r)}`;
+      history.replaceState(null, '', `${location.pathname}${qs}`);
+    };
+
+    const parsePairItem = token => {
+      if (!token) return null;
+      const idx = token.lastIndexOf('.');
+      if (idx === -1) return null;
+      const slug = token.slice(0, idx);
+      const frame = Number(token.slice(idx + 1));
+      if (!slug || !Number.isInteger(frame) || frame < 1) return null;
+      return catalogPool.find(it => it.slug === slug && it.frame === frame) || null;
+    };
+
     const renderSpread = spread => {
       if (!spread || !diptychEl) return;
       diptychEl.classList.add('is-vertical');
       diptychEl.classList.remove('is-horizontal');
       applyPanel('left', spread.pair[0]);
       applyPanel('right', spread.pair[1]);
+      syncPairUrl(spread.pair);
       if (statusEl) {
         statusEl.textContent = `duo · ${pointer + 1} / ${Math.max(1, historyDiptychs.length)}`;
       }
@@ -1472,7 +1491,18 @@
       }
     }, { passive: true });
 
-    goNext({ forceFresh: true });
+    const initLeft = parsePairItem(params.get('l'));
+    const initRight = parsePairItem(params.get('r'));
+    if (initLeft && initRight) {
+      const initialSpread = { orientation: 'vertical', pair: [initLeft, initRight] };
+      usedKeys.add(initLeft.key);
+      usedKeys.add(initRight.key);
+      historyDiptychs.push(initialSpread);
+      pointer = 0;
+      renderSpread(initialSpread);
+    } else {
+      goNext({ forceFresh: true });
+    }
   }
 
   if (page === 'info') {
