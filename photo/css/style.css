@@ -1270,3 +1270,118 @@ body[data-page="book"] .book-copy {
 }
 
 .tile.is-book-tile { display: none !important; }
+
+
+/* duo vertical diptych spread */
+body[data-page="duo"] #prev,
+body[data-page="duo"] #next {
+  display: inline-flex;
+}
+
+.duo-stage {
+  min-height: calc(100vh - 180px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px 128px 24px;
+  box-sizing: border-box;
+  touch-action: pan-y;
+}
+
+.duo-diptych {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+  max-width: 100%;
+}
+
+.duo-panel {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.duo-frame {
+  background: #141414;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.duo-frame img {
+  display: block;
+  max-height: 68vh;
+  max-width: 36vw;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.duo-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--fg);
+}
+
+.duo-panel:first-child .duo-caption {
+  margin-right: 20px;
+}
+
+.duo-frame-num {
+  color: var(--accent);
+}
+
+.duo-catalog-link {
+  color: var(--fg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  padding-bottom: 1px;
+  white-space: nowrap;
+}
+
+.duo-catalog-link:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  text-decoration: none;
+}
+
+.duo-status {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.35);
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 768px) {
+  body[data-page="duo"] #prev,
+  body[data-page="duo"] #next {
+    display: none;
+  }
+  .duo-stage {
+    padding: 8px 0 24px;
+    min-height: auto;
+  }
+  .duo-diptych {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+  }
+  .duo-panel:first-child .duo-caption {
+    margin-right: 0;
+  }
+  .duo-frame img {
+    max-width: 100%;
+    max-height: 46vh;
+  }
+}

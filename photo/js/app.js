@@ -1268,6 +1268,213 @@
 
   initSlideshow();
 
+
+  if (page === 'duo') {
+    const filterBar = document.querySelector('.filter-bar');
+    const burgerBtn = document.getElementById('burger-btn');
+    const reshuffleBtn = document.getElementById('duo-reshuffle');
+    const stage = document.getElementById('duo-stage');
+    const diptychEl = document.getElementById('duo-diptych');
+    const statusEl = document.getElementById('duo-status');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+
+    const panels = {
+      left: {
+        img: document.getElementById('duo-left-img'),
+        frame: document.getElementById('duo-left-frame'),
+        link: document.getElementById('duo-left-link')
+      },
+      right: {
+        img: document.getElementById('duo-right-img'),
+        frame: document.getElementById('duo-right-frame'),
+        link: document.getElementById('duo-right-link')
+      }
+    };
+
+    const setMobileMenuOpen = open => {
+      filterBar?.classList.toggle('is-menu-open', open);
+      burgerBtn?.setAttribute('aria-expanded', String(open));
+      if (isMobile()) {
+        document.documentElement.style.overflow = open ? 'hidden' : '';
+        document.body.style.overflow = open ? 'hidden' : '';
+      } else {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+      }
+    };
+
+    burgerBtn?.addEventListener('click', () => {
+      setMobileMenuOpen(!filterBar?.classList.contains('is-menu-open'));
+    });
+
+    const catalogPool = [];
+    projects.forEach(p => {
+      if (!p || p.isBook || p.hidden) return;
+      for (let num = 1; num <= p.count; num += 1) {
+        catalogPool.push({
+          key: `${p.slug}#${num}`,
+          src: getPhotoSrc(p, num),
+          frame: num,
+          filename: getPhotoFilename(p, num),
+          projectTitle: p.title,
+          slug: p.slug,
+          href: `project.html?p=${p.slug}#${encodeURIComponent(num)}`,
+          orientation: null
+        });
+      }
+    });
+
+    const probeOrientation = item => new Promise(resolve => {
+      if (item.orientation) {
+        resolve(item.orientation);
+        return;
+      }
+      const probe = new Image();
+      probe.decoding = 'async';
+      probe.onload = () => {
+        item.orientation = probe.naturalHeight >= probe.naturalWidth ? 'vertical' : 'horizontal';
+        resolve(item.orientation);
+      };
+      probe.onerror = () => {
+        item.orientation = 'missing';
+        resolve(item.orientation);
+      };
+      probe.src = item.src;
+    });
+
+    const pickRandomPair = async (usedKeys = new Set(), prevKeys = new Set()) => {
+      const collectVerticals = async (items, forbiddenKeys, verticals, seenKeys) => {
+        for (const item of items) {
+          if (seenKeys.has(item.key) || forbiddenKeys.has(item.key)) continue;
+          seenKeys.add(item.key);
+          const orient = await probeOrientation(item);
+          if (orient === 'vertical') {
+            verticals.push(item);
+            if (verticals.length >= 2) return true;
+          }
+        }
+        return false;
+      };
+
+      const verticals = [];
+      const seenKeys = new Set();
+
+      // Pass 1: fresh photos not in usedKeys and not in previous diptych
+      const freshPool = shuffle(catalogPool.filter(it => !usedKeys.has(it.key) && !prevKeys.has(it.key)));
+      if (await collectVerticals(freshPool, prevKeys, verticals, seenKeys)) {
+        return { orientation: 'vertical', pair: [verticals[0], verticals[1]] };
+      }
+
+      // Pass 2: allow previously used keys, still excluding previous diptych so both photos change
+      const nonPrevPool = shuffle(catalogPool.filter(it => !prevKeys.has(it.key)));
+      if (await collectVerticals(nonPrevPool, prevKeys, verticals, seenKeys)) {
+        return { orientation: 'vertical', pair: [verticals[0], verticals[1]] };
+      }
+
+      // Pass 3: fallback if fewer than 2 distinct vertical photos exist outside prevKeys
+      const anyPool = shuffle(catalogPool.slice());
+      await collectVerticals(anyPool, new Set(), verticals, seenKeys);
+
+      const a = verticals[0] || anyPool[0] || catalogPool[0];
+      const b = verticals.find(v => v.key !== a?.key) || anyPool.find(it => it.key !== a?.key) || a;
+      return { orientation: 'vertical', pair: [a, b] };
+    };
+
+    const historyDiptychs = [];
+    let pointer = -1;
+    const usedKeys = new Set();
+    let busy = false;
+
+    const applyPanel = (side, item) => {
+      const p = panels[side];
+      if (!p || !item) return;
+      p.img.src = item.src;
+      p.img.alt = `${item.projectTitle} #${item.frame}`;
+      if (p.frame) p.frame.textContent = `#${item.frame} · ${item.filename}`;
+      if (p.link) {
+        p.link.textContent = item.projectTitle;
+        p.link.href = item.href;
+      }
+    };
+
+    const renderSpread = spread => {
+      if (!spread || !diptychEl) return;
+      diptychEl.classList.add('is-vertical');
+      diptychEl.classList.remove('is-horizontal');
+      applyPanel('left', spread.pair[0]);
+      applyPanel('right', spread.pair[1]);
+      if (statusEl) {
+        statusEl.textContent = `duo · ${pointer + 1} / ${Math.max(1, historyDiptychs.length)}`;
+      }
+    };
+
+    const goNext = async ({ forceFresh = false } = {}) => {
+      if (busy || !catalogPool.length) return;
+      if (!forceFresh && pointer + 1 < historyDiptychs.length) {
+        pointer += 1;
+        renderSpread(historyDiptychs[pointer]);
+        return;
+      }
+      busy = true;
+      try {
+        if (usedKeys.size > catalogPool.length * 0.75) usedKeys.clear();
+        const prevSpread = historyDiptychs[historyDiptychs.length - 1];
+        const prevKeys = new Set((prevSpread?.pair || []).map(it => it?.key).filter(Boolean));
+        const spread = await pickRandomPair(usedKeys, prevKeys);
+        spread.pair.forEach(it => usedKeys.add(it.key));
+        historyDiptychs.push(spread);
+        pointer = historyDiptychs.length - 1;
+        renderSpread(spread);
+      } finally {
+        busy = false;
+      }
+    };
+
+    const goPrev = () => {
+      if (busy || pointer <= 0) return;
+      pointer -= 1;
+      renderSpread(historyDiptychs[pointer]);
+    };
+
+    prevBtn?.addEventListener('click', e => { e.stopPropagation(); goPrev(); });
+    nextBtn?.addEventListener('click', e => { e.stopPropagation(); goNext(); });
+    reshuffleBtn?.addEventListener('click', () => goNext({ forceFresh: true }));
+
+    document.addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goPrev();
+      }
+    });
+
+    let sx = 0, sy = 0, tracking = false;
+    stage?.addEventListener('touchstart', e => {
+      if (!e.touches || e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+    stage?.addEventListener('touchend', e => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - sx;
+      const dy = t.clientY - sy;
+      if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        if (dx < 0) goNext();
+        else goPrev();
+      }
+    }, { passive: true });
+
+    goNext({ forceFresh: true });
+  }
+
   if (page === 'info') {
     const planeEls = [...document.querySelectorAll('.info-spinner-plane')];
     const planes = planeEls.map(el => ({
