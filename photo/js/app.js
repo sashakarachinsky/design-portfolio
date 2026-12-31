@@ -1,11 +1,71 @@
 (() => {
-  const projects = window.PROJECTS || [];
+  const parseProjectsXmlString = xmlText => {
+    try {
+      if (!xmlText || !xmlText.trim()) {
+        console.warn('[karachinsky] projects-xml is empty');
+        return [];
+      }
+      const cleaned = xmlText.replace(/^\s*<\?xml[\s\S]*?\?>/i, '').trim();
+      const doc = new DOMParser().parseFromString(cleaned, 'application/xml');
+      if (doc.querySelector('parsererror')) {
+        console.error('[karachinsky] XML parsererror:', doc.querySelector('parsererror').textContent);
+        return [];
+      }
+      const nodes = [...doc.querySelectorAll('projects > project')];
+      return nodes.map(node => {
+        const photoTags = {};
+        node.querySelectorAll('photoTags > photo').forEach(pNode => {
+          const id = pNode.getAttribute('id');
+          if (!id) return;
+          photoTags[id] = [...pNode.querySelectorAll('tag')].map(t => t.textContent.trim()).filter(Boolean);
+        });
+        const photoCountries = {};
+        node.querySelectorAll('photoCountries > photo').forEach(pNode => {
+          const id = pNode.getAttribute('id');
+          if (!id) return;
+          photoCountries[id] = [...pNode.querySelectorAll('country')].map(c => c.textContent.trim()).filter(Boolean);
+        });
+        const files = {};
+        node.querySelectorAll(':scope > files > file').forEach(fNode => {
+          const id = (fNode.getAttribute('id') || '').trim();
+          const name = (fNode.textContent || '').trim();
+          if (id && name) files[id] = name;
+        });
+        const obj = {
+          slug: node.getAttribute('slug') || '',
+          title: node.getAttribute('title') || '',
+          dir: node.getAttribute('dir') || '',
+          count: Number(node.getAttribute('count') || 0),
+          tags: [...node.querySelectorAll(':scope > tags > tag')].map(t => t.textContent.trim()).filter(Boolean),
+          countries: [...node.querySelectorAll(':scope > countries > country')].map(c => c.textContent.trim()).filter(Boolean),
+          manifesto: (node.querySelector(':scope > manifesto')?.textContent || '').trim()
+        };
+        if (Object.keys(photoTags).length) obj.photoTags = photoTags;
+        if (Object.keys(photoCountries).length) obj.photoCountries = photoCountries;
+        if (Object.keys(files).length) obj.files = files;
+        return obj;
+      });
+    } catch {
+      return [];
+    }
+  };
+
+  const inlineXmlEl = document.getElementById('projects-xml');
+  const projects = parseProjectsXmlString(inlineXmlEl ? inlineXmlEl.textContent : '');
   const params = new URLSearchParams(location.search);
   const page = document.body.dataset.page;
   const EASE_LERP = 0.085;
   const DESKTOP_COLS = [3, 5, 7, 9];
   const MOBILE_QUERY = window.matchMedia('(max-width: 768px)');
   const isMobile = () => MOBILE_QUERY.matches;
+
+  const getPhotoSrc = (p, num) => {
+    const fname = p && p.files && p.files[String(num)];
+    if (fname) return `${p.dir}/${encodeURIComponent(fname)}`;
+    return `${p.dir}/${num}.jpg`;
+  };
+  const getPhotoFilename = (p, num) => (p && p.files && p.files[String(num)]) || `${num}.jpg`;
+  const getProjectHref = p => (p && p.isBook && p.url) ? p.url : `project.html?p=${p.slug}`;
 
   const shuffle = arr => {
     const copy = arr.slice();
@@ -20,14 +80,17 @@
     const list = [];
     let counter = 0;
     projects.forEach((p, pIdx) => {
-      for (let num = 1; num <= p.count; num += 1) {
+      if (p && (p.isBook || p.hidden)) return;
+      const itemCount = p.isBook ? 1 : p.count;
+      for (let num = 1; num <= itemCount; num += 1) {
         const frameCountries = (p.photoCountries && p.photoCountries[String(num)]) || p.countries || [];
+        const src = p.isBook ? (p.previewSrc || 's/book/mockup-pair.jpg') : getPhotoSrc(p, num);
         list.push({
-          src: `${p.dir}/${num}.jpg`,
+          src,
           project: p,
           pIdx,
           frame: num,
-          tags: p.tags || [],
+          tags: (p.photoTags && p.photoTags[String(num)]) || p.tags || [],
           countries: frameCountries,
           speed: 0.14 + ((counter % 5) * 0.03)
         });
@@ -121,10 +184,17 @@
   const appendTiles = (galleryEl, htmlList, colCount) => {
     const cols = ensureColumns(galleryEl, colCount);
     const tpl = document.createElement('template');
-    htmlList.forEach((html, i) => {
+    let cursor = 0;
+    htmlList.forEach(html => {
       tpl.innerHTML = html.trim();
       const node = tpl.content.firstElementChild;
-      if (node) cols[i % cols.length].appendChild(node);
+      if (!node) return;
+      if (node.classList.contains('is-book-tile')) {
+        cols[0].prepend(node);
+      } else {
+        cols[cursor % cols.length].appendChild(node);
+        cursor += 1;
+      }
     });
   };
 
@@ -160,18 +230,39 @@
       }, { rootMargin: '900px 0px' })
     : null;
 
+  const loadImgNow = img => {
+    const src = img.dataset.src;
+    if (!src) return;
+    img.addEventListener('load', () => revealImage(img), { once: true });
+    img.addEventListener('error', () => {
+      img.classList.add('is-loaded');
+      img.closest('.tile-frame')?.classList.add('is-loaded');
+    }, { once: true });
+    img.src = src;
+    img.removeAttribute('data-src');
+    if (img.complete && img.naturalWidth) revealImage(img);
+  };
+
   const observeImages = container => {
     if (!container) return;
-    container.querySelectorAll('img[data-src]').forEach(img => {
-      if (imageObserver) {
-        imageObserver.observe(img);
+    const imgs = [...container.querySelectorAll('img[data-src]')];
+    const vh = window.innerHeight || 900;
+    imgs.forEach(img => {
+      const rect = img.getBoundingClientRect();
+      const nearViewport = rect.top < vh + 1200;
+      if (!imageObserver || nearViewport) {
+        loadImgNow(img);
       } else {
-        img.src = img.dataset.src;
-        img.removeAttribute('data-src');
-        img.classList.add('is-loaded');
-        img.closest('.tile-frame')?.classList.add('is-loaded');
+        imageObserver.observe(img);
       }
     });
+    // Fallback for file:// / headless quirks where IO may not fire
+    setTimeout(() => {
+      container.querySelectorAll('img[data-src]').forEach(img => {
+        const r = img.getBoundingClientRect();
+        if (r.top < (window.innerHeight || 900) + 1800) loadImgNow(img);
+      });
+    }, 400);
   };
 
   let openLightboxDirect = null;
@@ -195,7 +286,7 @@
       lbImg.src = current.src;
       lbImg.alt = current.alt;
       if (lbProjectLink) { lbProjectLink.textContent = current.title; lbProjectLink.href = current.href; }
-      if (lbFrame) lbFrame.textContent = current.frame ? `#${current.frame}` : '';
+      if (lbFrame) lbFrame.textContent = current.frame ? `#${current.frame}${current.filename ? ` · ${current.filename}` : ''}` : '';
       if (current.frame) {
         const cleanParams = new URLSearchParams(location.search);
         cleanParams.delete('frame');
@@ -220,10 +311,37 @@
     document.addEventListener('click', e => {
       const frame = e.target.closest('.tile-frame');
       if (!frame || frame.closest('.is-rhythm-void')) return;
+      if (frame.dataset.bookUrl) {
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          location.href = frame.dataset.bookUrl;
+        }
+        return;
+      }
       const gallery = frame.closest('.gallery');
       if (!gallery) return;
       const frames = [...gallery.querySelectorAll('.tile-frame')];
-      if (page === 'project') frames.sort((a, b) => Number(a.dataset.frame || 0) - Number(b.dataset.frame || 0));
+      if (page === 'project') {
+        frames.sort((a, b) => Number(a.dataset.frame || 0) - Number(b.dataset.frame || 0));
+      } else {
+        const cols = [...gallery.querySelectorAll(':scope > .gallery-col')];
+        if (cols.length > 1) {
+          const colMeta = new Map();
+          cols.forEach((col, colIdx) => {
+            const colFrames = [...col.querySelectorAll('.tile-frame')];
+            colFrames.forEach((el, rowIdx) => {
+              colMeta.set(el, { rowIdx, colIdx });
+            });
+          });
+          frames.sort((a, b) => {
+            const ma = colMeta.get(a) || { rowIdx: 0, colIdx: 0 };
+            const mb = colMeta.get(b) || { rowIdx: 0, colIdx: 0 };
+            if (ma.rowIdx !== mb.rowIdx) return ma.rowIdx - mb.rowIdx;
+            return ma.colIdx - mb.colIdx;
+          });
+        }
+      }
       const list = frames.map(el => {
         const img = el.querySelector('img');
         const slug = el.dataset.slug || '';
@@ -235,6 +353,7 @@
           title: el.dataset.title || '',
           href,
           frame: frameNum,
+          filename: el.dataset.filename || '',
           tags: el.dataset.tags || '',
           countries: el.dataset.countries || ''
         };
@@ -400,7 +519,7 @@
     };
 
     const allItems = buildItems();
-    const desiredTagOrder = ['portraits', 'street', 'b&w', 'color', 'experimental'];
+    const desiredTagOrder = ['portraits', 'street', 'b&w', 'color'];
     const rawTags = [...new Set(projects.flatMap(p => p.tags || []))].filter(t => t !== 'reflection');
     const allTags = [
       ...desiredTagOrder.filter(t => rawTags.includes(t)),
@@ -456,14 +575,21 @@
       const hasFilter = Boolean(activeTag || activeCountry);
       manifestoBlock?.classList.toggle('is-hidden', hasFilter);
 
-      const filtered = allItems.filter(item => {
-        // ИСКЛЮЧЕНИЕ: цветная Шри-Ланка (srilanka-color) скрыта из главной выдачи и всех тегов,
-        // отображается только при выборе страны 'sri lanka'. Для ЧБ (b&w) исключений нет.
-        if (item.project.slug === 'srilanka-color' && activeCountry !== 'sri lanka') return false;
-        if (activeTag && !item.tags.includes(activeTag)) return false;
-        if (activeCountry && !item.countries.includes(activeCountry)) return false;
-        return true;
-      });
+      const filtered = allItems
+        .filter(item => {
+          // ИСКЛЮЧЕНИЕ: цветная Шри-Ланка (srilanka-color) скрыта из главной выдачи и всех тегов,
+          // отображается только при выборе страны 'sri lanka'. Для ЧБ (b&w) исключений нет.
+          if (item.project && (item.project.isBook || item.project.hidden)) return false;
+          if (item.project.slug === 'srilanka-color' && activeCountry !== 'sri lanka') return false;
+          if (activeTag && !item.tags.includes(activeTag)) return false;
+          if (activeCountry && !item.countries.includes(activeCountry)) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const aBook = a.project && a.project.isBook ? 0 : 1;
+          const bBook = b.project && b.project.isBook ? 0 : 1;
+          return aBook - bBook;
+        });
 
       if (!filtered.length) {
         gallery.innerHTML = '<p>no photos match this filter.</p>';
@@ -471,19 +597,20 @@
       }
 
       const tileHtml = item => `
-        <figure class="tile" data-key="${item.project.slug}-${item.frame}">
+        <figure class="tile${item.project && item.project.isBook ? ' is-book-tile' : ''}" data-key="${item.project.slug}-${item.frame}">
           <div class="tile-frame"
             style="--ratio: 4 / 3"
             data-speed="${item.speed}"
             data-slug="${item.project.slug}"
             data-title="${item.project.title}"
             data-frame="${item.frame}"
+            data-filename="${getPhotoFilename(item.project, item.frame)}"
             data-tags="${item.tags.join(' · ')}"
-            data-countries="${item.countries.join(', ')}">
-            <img class="is-lazy" data-src="${item.src}" alt="${item.project.title} #${item.frame}" decoding="async">
+            data-countries="${item.countries.join(', ')}"${item.project && item.project.isBook ? ` data-book-url="${getProjectHref(item.project)}"` : ''}>
+            <img class="is-lazy" data-src="${item.src}" alt="${item.project.title} #${item.frame}" data-filename="${getPhotoFilename(item.project, item.frame)}" decoding="async">
           </div>
           <figcaption class="tile-meta">
-            <a href="project.html?p=${item.project.slug}">${item.project.title}</a>
+            <a href="${getProjectHref(item.project)}">${item.project.title}</a>
             <div class="tile-tags">${item.tags.map(t => `<a class="tile-tag${activeTag === t ? ' is-active' : ''}" href="?tag=${encodeURIComponent(t)}" data-tile-tag="${t}">${t}</a>`).join('')}</div>
           </figcaption>
         </figure>
@@ -494,7 +621,7 @@
           <div class="tile-card">
             <h3 class="tile-card-title">projects</h3>
             <ul class="tile-card-list">
-              ${projects.map(p => `<li><a href="project.html?p=${p.slug}">${p.title}</a></li>`).join('')}
+              ${projects.filter(p => !(p && (p.isBook || p.hidden))).map(p => `<li><a href="${getProjectHref(p)}">${p.title}</a></li>`).join('')}
             </ul>
           </div>
         </figure>
@@ -721,8 +848,11 @@
     const p = projects[idx];
     if (!p) return;
 
-    const prevP = projects[(idx - 1 + projects.length) % projects.length];
-    const nextP = projects[(idx + 1) % projects.length];
+    const visibleProjects = projects.filter(item => !(item && (item.isBook || item.hidden)));
+    const navList = visibleProjects.length ? visibleProjects : projects;
+    const navIdx = Math.max(0, navList.findIndex(item => item.slug === p.slug));
+    const prevP = navList[(navIdx - 1 + navList.length) % navList.length];
+    const nextP = navList[(navIdx + 1) % navList.length];
 
     document.title = `${p.title} — Karachinsky Photo`;
     document.getElementById('project-title').textContent = p.title;
@@ -732,6 +862,30 @@
       .join('');
     document.getElementById('project-pager').innerHTML =
       `<a href="project.html?p=${prevP.slug}">&larr; ${prevP.title}</a> · <a href="project.html?p=${nextP.slug}">${nextP.title} &rarr;</a>`;
+
+    const isOverlayOpen = () => {
+      const lbActive = document.getElementById('lightbox')?.classList.contains('active');
+      const ssActive = document.getElementById('slideshow')?.classList.contains('active');
+      return Boolean(lbActive || ssActive);
+    };
+
+    const isTypingTarget = el => {
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    };
+
+    document.addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isOverlayOpen() || isTypingTarget(e.target)) return;
+      if (e.key === 'ArrowRight' && nextP) {
+        e.preventDefault();
+        location.href = `project.html?p=${nextP.slug}`;
+      } else if (e.key === 'ArrowLeft' && prevP) {
+        e.preventDefault();
+        location.href = `project.html?p=${prevP.slug}`;
+      }
+    });
 
     const hashFrame = (location.hash || '').replace(/^#/, '').trim();
     const targetFrameNum = Number(hashFrame || params.get('frame') || '');
@@ -751,9 +905,10 @@
             data-slug="${p.slug}"
             data-title="${p.title}"
             data-frame="${n}"
-            data-tags="${(p.tags || []).join(' · ')}"
+            data-filename="${getPhotoFilename(p, n)}"
+            data-tags="${((p.photoTags && p.photoTags[String(n)]) || p.tags || []).join(' · ')}"
             data-countries="${frameCountries.join(', ')}">
-            <img class="is-lazy" data-src="${p.dir}/${n}.jpg" alt="${p.title} #${n}" decoding="async">
+            <img class="is-lazy" data-src="${getPhotoSrc(p, n)}" alt="${p.title} #${n}" decoding="async">
           </div>
         </figure>
       `;
@@ -807,16 +962,20 @@
     let intervalMs = 3000;
     const allOrderedItems = [];
     projects.forEach((p, pIdx) => {
+      if (p && (p.isBook || p.hidden)) return;
       const countries = p.countries || [];
-      for (let num = 1; num <= p.count; num += 1) {
+      const ssCount = p.isBook ? 1 : p.count;
+      for (let num = 1; num <= ssCount; num += 1) {
         const frameCountries = (p.photoCountries && p.photoCountries[String(num)]) || countries;
+        const ssSrc = p.isBook ? (p.previewSrc || 's/book/mockup-pair.jpg') : getPhotoSrc(p, num);
+        const ssHref = p.isBook ? (p.url || 'book.html') : `project.html?p=${p.slug}#${encodeURIComponent(num)}`;
         allOrderedItems.push({
           slug: p.slug,
-          src: `${p.dir}/${num}.jpg`,
+          src: ssSrc,
           alt: `${p.title} #${num}`,
           title: p.title,
-          href: `project.html?p=${p.slug}#${encodeURIComponent(num)}`,
-          tags: p.tags || [],
+          href: ssHref,
+          tags: (p.photoTags && p.photoTags[String(num)]) || p.tags || [],
           countries: frameCountries,
           pIdx,
           frame: num
@@ -845,11 +1004,11 @@
         for (let num = 1; num <= p.count; num += 1) {
           const frameCountries = (p.photoCountries && p.photoCountries[String(num)]) || countries;
           list.push({
-            src: `${p.dir}/${num}.jpg`,
+            src: getPhotoSrc(p, num),
             alt: `${p.title} #${num}`,
             title: p.title,
             href: `project.html?p=${p.slug}#${encodeURIComponent(num)}`,
-            tags: p.tags || [],
+            tags: (p.photoTags && p.photoTags[String(num)]) || p.tags || [],
             countries: frameCountries,
             frame: num
           });

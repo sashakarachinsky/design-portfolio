@@ -58,13 +58,13 @@
               <button type="button" class="country-option" data-country="hong kong">hong kong</button>
             </div>
           </div>
+          <button type="button" id="clear-tags" class="reset-btn" aria-label="Reset filter">&times;</button>
           <a href="info.html" class="tag-btn info-nav-btn">info</a>
           <div class="mobile-menu-contacts" aria-label="Contacts">
             <span class="mobile-menu-divider" aria-hidden="true"></span>
             <a href="https://instagram.com/kara.cherno">insta</a>
             <a href="mailto:karachinsky@me.com">@</a>
           </div>
-          <button type="button" id="clear-tags" class="reset-btn" aria-label="Reset filter">&times;</button>
         </div>
       </div>
       <div class="filter-controls">
@@ -102,7 +102,7 @@
   </div>
 
   <div id="lightbox">
-    <span id="prev">&larr;</span>
+    <span id="prev" aria-label="Previous photo"><svg width="120" height="88" viewBox="0 0 120 88" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="44,18 18,44 44,70"></polyline><line x1="18" y1="44" x2="114" y2="44"></line></svg></span>
     <div id="lightbox-content">
       <img id="lightbox-img" src="" alt="">
       <div id="lightbox-meta" class="lightbox-meta">
@@ -113,7 +113,7 @@
         <div id="lb-details" class="lb-details"></div>
       </div>
     </div>
-    <span id="next">&rarr;</span>
+    <span id="next" aria-label="Next photo"><svg width="120" height="88" viewBox="0 0 120 88" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="76,18 102,44 76,70"></polyline><line x1="6" y1="44" x2="102" y2="44"></line></svg></span>
   </div>
 
 
@@ -137,8 +137,307 @@
       <img id="slideshow-img" src="" alt="">
     </div>
   </div>
-
-  <script src="data/projects.js"></script>
+  <script id="projects-xml" type="text/xml">
+<?xml version="1.0" encoding="utf-8"?>
+<projects>
+  <project slug="nepal-bw" title="nepal / b&amp;w" dir="ph/nepal/bw" count="26">
+    <tags>
+      <tag>b&amp;w</tag>
+      <tag>street</tag>
+    </tags>
+    <countries>
+      <country>nepal</country>
+    </countries>
+    <manifesto>Piercing gazes framed by street geometry.</manifesto>
+    <files>
+      <file id="1">1.jpg</file>
+      <file id="2">10.jpg</file>
+      <file id="3">11.jpg</file>
+      <file id="4">12.jpg</file>
+      <file id="5">13.jpg</file>
+      <file id="6">14.jpg</file>
+      <file id="7">15.jpg</file>
+      <file id="8">16.jpg</file>
+      <file id="9">17.jpg</file>
+      <file id="10">18.jpg</file>
+      <file id="11">19.jpg</file>
+      <file id="12">2.jpg</file>
+      <file id="13">20.jpg</file>
+      <file id="14">21.jpg</file>
+      <file id="15">22.jpg</file>
+      <file id="16">23.jpg</file>
+      <file id="17">24.jpg</file>
+      <file id="18">25.jpg</file>
+      <file id="19">26.jpg</file>
+      <file id="20">3.jpg</file>
+      <file id="21">4.jpg</file>
+      <file id="22">6.jpg</file>
+      <file id="23">7.jpg</file>
+      <file id="24">8.jpg</file>
+      <file id="25">9.jpg</file>
+      <file id="26">abc.jpg</file>
+    </files>
+  </project>
+  <project slug="srilanka-color" title="sri lanka / color" dir="ph/srilanka/color" count="36">
+    <tags>
+      <tag>color</tag>
+      <tag>street</tag>
+    </tags>
+    <countries>
+      <country>sri lanka</country>
+    </countries>
+    <manifesto>An exploration of color measurements.</manifesto>
+    <files>
+      <file id="1">1.jpg</file>
+      <file id="2">10.jpg</file>
+      <file id="3">11.jpg</file>
+      <file id="4">12.jpg</file>
+      <file id="5">13.jpg</file>
+      <file id="6">14.jpg</file>
+      <file id="7">15.jpg</file>
+      <file id="8">16.jpg</file>
+      <file id="9">17.jpg</file>
+      <file id="10">18.jpg</file>
+      <file id="11">19.jpg</file>
+      <file id="12">2.jpg</file>
+      <file id="13">20.jpg</file>
+      <file id="14">21.jpg</file>
+      <file id="15">22.jpg</file>
+      <file id="16">27.jpg</file>
+      <file id="17">28.jpg</file>
+      <file id="18">29.jpg</file>
+      <file id="19">3.jpg</file>
+      <file id="20">30.jpg</file>
+      <file id="21">31.jpg</file>
+      <file id="22">32.jpg</file>
+      <file id="23">33.jpg</file>
+      <file id="24">34.jpg</file>
+      <file id="25">35.jpg</file>
+      <file id="26">36.jpg</file>
+      <file id="27">37.jpg</file>
+      <file id="28">38.jpg</file>
+      <file id="29">39.jpg</file>
+      <file id="30">4.jpg</file>
+      <file id="31">40.jpg</file>
+      <file id="32">5.jpg</file>
+      <file id="33">6.jpg</file>
+      <file id="34">7.jpg</file>
+      <file id="35">8.jpg</file>
+      <file id="36">9.jpg</file>
+    </files>
+  </project>
+  <project slug="portraits" title="portraits" dir="ph/portraits" count="21">
+    <tags>
+      <tag>b&amp;w</tag>
+      <tag>portraits</tag>
+    </tags>
+    <countries>
+      <country>india</country>
+    </countries>
+    <manifesto>Staged portraits of people at home and portraits on the streets.</manifesto>
+    <files>
+      <file id="1">1.jpg</file>
+      <file id="2">10.jpg</file>
+      <file id="3">11.jpg</file>
+      <file id="4">12.jpg</file>
+      <file id="5">13.jpg</file>
+      <file id="6">14.jpg</file>
+      <file id="7">15.jpg</file>
+      <file id="8">16.jpg</file>
+      <file id="9">18.jpg</file>
+      <file id="10">19.jpg</file>
+      <file id="11">2.jpg</file>
+      <file id="12">20.jpg</file>
+      <file id="13">21.jpg</file>
+      <file id="14">3.jpg</file>
+      <file id="15">4.jpg</file>
+      <file id="16">5.jpg</file>
+      <file id="17">6.jpg</file>
+      <file id="18">7.jpg</file>
+      <file id="19">8.jpg</file>
+      <file id="20">9.jpg</file>
+      <file id="21">P1040164.jpg</file>
+    </files>
+  </project>
+  <project slug="hk-color" title="hong kong / color" dir="ph/hk/color" count="20">
+    <tags>
+      <tag>color</tag>
+      <tag>street</tag>
+    </tags>
+    <countries>
+      <country>hong kong</country>
+    </countries>
+    <manifesto>An interplay of stylish figures straight off fashion magazine covers.</manifesto>
+    <files>
+      <file id="1">10.jpg</file>
+      <file id="2">11.jpg</file>
+      <file id="3">12.jpg</file>
+      <file id="4">13.jpg</file>
+      <file id="5">14.jpg</file>
+      <file id="6">15.jpg</file>
+      <file id="7">17.jpg</file>
+      <file id="8">18.jpg</file>
+      <file id="9">19.jpg</file>
+      <file id="10">2.jpg</file>
+      <file id="11">20.jpg</file>
+      <file id="12">21.jpg</file>
+      <file id="13">3.jpg</file>
+      <file id="14">4.jpg</file>
+      <file id="15">5.jpg</file>
+      <file id="16">6.jpg</file>
+      <file id="17">7.jpg</file>
+      <file id="18">8.jpg</file>
+      <file id="19">9.jpg</file>
+      <file id="20">WII07680.jpg</file>
+    </files>
+    <photoTags>
+      <photo id="1">
+        <tag>color</tag>
+        <tag>street</tag>
+        <tag>portraits</tag>
+      </photo>
+    </photoTags>
+  </project>
+  <project slug="hk-bw" title="hong kong / b&amp;w" dir="ph/hk/bw" count="55">
+    <tags>
+      <tag>b&amp;w</tag>
+      <tag>street</tag>
+    </tags>
+    <countries>
+      <country>hong kong</country>
+    </countries>
+    <manifesto>Cold detachment, strict geometry, and the magic of faces.</manifesto>
+    <files>
+      <file id="1">1.jpg</file>
+      <file id="2">10.jpg</file>
+      <file id="3">11.jpg</file>
+      <file id="4">12.jpg</file>
+      <file id="5">13.jpg</file>
+      <file id="6">14.jpg</file>
+      <file id="7">15.jpg</file>
+      <file id="8">16.jpg</file>
+      <file id="9">17.jpg</file>
+      <file id="10">18.jpg</file>
+      <file id="11">19.jpg</file>
+      <file id="12">2.jpg</file>
+      <file id="13">20.jpg</file>
+      <file id="14">21.jpg</file>
+      <file id="15">22.jpg</file>
+      <file id="16">23.jpg</file>
+      <file id="17">24.jpg</file>
+      <file id="18">25.jpg</file>
+      <file id="19">26.jpg</file>
+      <file id="20">27.jpg</file>
+      <file id="21">28.jpg</file>
+      <file id="22">29.jpg</file>
+      <file id="23">3.jpg</file>
+      <file id="24">30.jpg</file>
+      <file id="25">31.jpg</file>
+      <file id="26">32.jpg</file>
+      <file id="27">33.jpg</file>
+      <file id="28">34.jpg</file>
+      <file id="29">35.jpg</file>
+      <file id="30">36.jpg</file>
+      <file id="31">37.jpg</file>
+      <file id="32">38.jpg</file>
+      <file id="33">39.jpg</file>
+      <file id="34">4.jpg</file>
+      <file id="35">40.jpg</file>
+      <file id="36">41.jpg</file>
+      <file id="37">42.jpg</file>
+      <file id="38">43.jpg</file>
+      <file id="39">44.jpg</file>
+      <file id="40">45.jpg</file>
+      <file id="41">46.jpg</file>
+      <file id="42">47.jpg</file>
+      <file id="43">48.jpg</file>
+      <file id="44">49.jpg</file>
+      <file id="45">5.jpg</file>
+      <file id="46">50.jpg</file>
+      <file id="47">51.jpg</file>
+      <file id="48">52.jpg</file>
+      <file id="49">53.jpg</file>
+      <file id="50">54.jpg</file>
+      <file id="51">55.jpg</file>
+      <file id="52">6.jpg</file>
+      <file id="53">7.jpg</file>
+      <file id="54">8.jpg</file>
+      <file id="55">9.jpg</file>
+    </files>
+  </project>
+  <project slug="nhatrang-bw" title="nha trang / b&amp;w" dir="ph/vietnam/nhatrang/bw" count="32">
+    <tags>
+      <tag>b&amp;w</tag>
+      <tag>street</tag>
+    </tags>
+    <countries>
+      <country>vietnam</country>
+    </countries>
+    <manifesto>Chasing shadows while light plays.</manifesto>
+    <files>
+      <file id="1">10.jpg</file>
+      <file id="2">11.jpg</file>
+      <file id="3">12.jpg</file>
+      <file id="4">13.jpg</file>
+      <file id="5">14.jpg</file>
+      <file id="6">15.jpg</file>
+      <file id="7">16.jpg</file>
+      <file id="8">17.jpg</file>
+      <file id="9">18.jpg</file>
+      <file id="10">19.jpg</file>
+      <file id="11">2.jpg</file>
+      <file id="12">20.jpg</file>
+      <file id="13">21.jpg</file>
+      <file id="14">22.jpg</file>
+      <file id="15">23.jpg</file>
+      <file id="16">24.jpg</file>
+      <file id="17">25.jpg</file>
+      <file id="18">26.jpg</file>
+      <file id="19">27.jpg</file>
+      <file id="20">28.jpg</file>
+      <file id="21">29.jpg</file>
+      <file id="22">3.jpg</file>
+      <file id="23">30.jpg</file>
+      <file id="24">31.jpg</file>
+      <file id="25">32.jpg</file>
+      <file id="26">33.jpg</file>
+      <file id="27">4.jpg</file>
+      <file id="28">5.jpg</file>
+      <file id="29">6.jpg</file>
+      <file id="30">7.jpg</file>
+      <file id="31">8.jpg</file>
+      <file id="32">9.jpg</file>
+    </files>
+  </project>
+  <project slug="srilanka-bw" title="srilanka / bw" dir="ph/srilanka/bw" count="18">
+    <tags>
+      <tag>b&amp;w</tag>
+    </tags>
+    <countries/>
+    <manifesto/>
+    <files>
+      <file id="1">1.jpg</file>
+      <file id="2">10.jpg</file>
+      <file id="3">11.jpg</file>
+      <file id="4">12.jpg</file>
+      <file id="5">13.jpg</file>
+      <file id="6">14.jpg</file>
+      <file id="7">15.jpg</file>
+      <file id="8">16.jpg</file>
+      <file id="9">17.jpg</file>
+      <file id="10">18.jpg</file>
+      <file id="11">19.jpg</file>
+      <file id="12">2.jpg</file>
+      <file id="13">3.jpg</file>
+      <file id="14">4.jpg</file>
+      <file id="15">5.jpg</file>
+      <file id="16">7.jpg</file>
+      <file id="17">8.jpg</file>
+      <file id="18">9.jpg</file>
+    </files>
+  </project>
+</projects>
+  </script>
   <script src="js/app.js"></script>
 </body>
 </html>
