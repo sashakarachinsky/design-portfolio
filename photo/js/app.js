@@ -38,6 +38,7 @@
           count: Number(node.getAttribute('count') || 0),
           tags: [...node.querySelectorAll(':scope > tags > tag')].map(t => t.textContent.trim()).filter(Boolean),
           countries: [...node.querySelectorAll(':scope > countries > country')].map(c => c.textContent.trim()).filter(Boolean),
+          displayOnMain: (node.getAttribute('display_on_main') || 'true').trim().toLowerCase() !== 'false',
           manifesto: (node.querySelector(':scope > manifesto')?.textContent || '').trim()
         };
         if (Object.keys(photoTags).length) obj.photoTags = photoTags;
@@ -580,7 +581,7 @@
           // ИСКЛЮЧЕНИЕ: цветная Шри-Ланка (srilanka-color) скрыта из главной выдачи и всех тегов,
           // отображается только при выборе страны 'sri lanka'. Для ЧБ (b&w) исключений нет.
           if (item.project && (item.project.isBook || item.project.hidden)) return false;
-          if (item.project.slug === 'srilanka-color' && activeCountry !== 'sri lanka') return false;
+          if (item.project && item.project.displayOnMain === false && activeCountry !== 'sri lanka') return false;
           if (activeTag && !item.tags.includes(activeTag)) return false;
           if (activeCountry && !item.countries.includes(activeCountry)) return false;
           return true;
@@ -825,6 +826,7 @@
 
       return allItems
         .filter(item => {
+          if (item.project && item.project.displayOnMain === false && country !== 'sri lanka') return false;
           if (tag && !(item.tags || []).includes(tag)) return false;
           if (country && !(item.countries || []).map(c => String(c).toLowerCase()).includes(country)) return false;
           return true;
@@ -978,7 +980,8 @@
           tags: (p.photoTags && p.photoTags[String(num)]) || p.tags || [],
           countries: frameCountries,
           pIdx,
-          frame: num
+          frame: num,
+          displayOnMain: p.displayOnMain !== false
         });
       }
     });
@@ -1073,7 +1076,7 @@
 
       return allOrderedItems.filter(item => {
         // ИСКЛЮЧЕНИЕ: цветная Шри-Ланка (srilanka-color) показывается только при фильтре страны 'sri lanka'.
-        if (item.slug === 'srilanka-color' && country !== 'sri lanka') return false;
+        if (item.displayOnMain === false && country !== 'sri lanka') return false;
         if (tag && !(item.tags || []).includes(tag)) return false;
         if (country && !(item.countries || []).map(c => String(c).toLowerCase()).includes(country)) return false;
         return true;
