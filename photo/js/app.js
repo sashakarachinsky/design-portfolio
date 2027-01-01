@@ -286,7 +286,7 @@
       lbImg.src = current.src;
       lbImg.alt = current.alt;
       if (lbProjectLink) { lbProjectLink.textContent = current.title; lbProjectLink.href = current.href; }
-      if (lbFrame) lbFrame.textContent = current.frame ? `#${current.frame}${current.filename ? ` · ${current.filename}` : ''}` : '';
+      if (lbFrame) lbFrame.textContent = current.frame ? `#${current.frame}` : '';
       if (current.frame) {
         const cleanParams = new URLSearchParams(location.search);
         cleanParams.delete('frame');
@@ -300,7 +300,7 @@
           ...tagList.map(t => `<a class="lb-meta-link" href="index.html?tag=${encodeURIComponent(t)}" data-lb-tag="${t}">${t}</a>`),
           ...countryList.map(c => `<a class="lb-meta-link" href="index.html?country=${encodeURIComponent(c)}" data-lb-country="${c}">${c}</a>`)
         ];
-        lbDetails.innerHTML = nodes.join('<span class="lb-meta-sep">·</span>');
+        lbDetails.innerHTML = nodes.join('<span class="lb-meta-sep" style="text-decoration:none;border-bottom:none;"> / </span>');
       }
     };
 
@@ -1396,7 +1396,7 @@
       if (!p || !item) return;
       p.img.src = item.src;
       p.img.alt = `${item.projectTitle} #${item.frame}`;
-      if (p.frame) p.frame.textContent = `#${item.frame} · ${item.filename}`;
+      if (p.frame) p.frame.textContent = `#${item.frame}`;
       if (p.link) {
         p.link.textContent = item.projectTitle;
         p.link.href = item.href;
@@ -1463,7 +1463,7 @@
 
     prevBtn?.addEventListener('click', e => { e.stopPropagation(); goPrev(); });
     nextBtn?.addEventListener('click', e => { e.stopPropagation(); goNext(); });
-    reshuffleBtn?.addEventListener('click', () => goNext({ forceFresh: true }));
+    if (reshuffleBtn) reshuffleBtn.style.display = 'none';
 
     document.addEventListener('keydown', e => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
