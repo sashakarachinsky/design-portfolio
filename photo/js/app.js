@@ -1269,6 +1269,11 @@
   initSlideshow();
 
 
+  if (page === 'duo' && isMobile()) {
+    location.replace('index.html');
+    return;
+  }
+
   if (page === 'duo') {
     const filterBar = document.querySelector('.filter-bar');
     const burgerBtn = document.getElementById('burger-btn');
@@ -1581,3 +1586,43 @@
     }
   }
 })();
+
+/* === LIGHTBOX TRANSITION === */
+(() => {
+  const lbImg = document.getElementById('lightbox-img');
+  if (lbImg) {
+    let lastSrc = lbImg.getAttribute('src') || '';
+    const obs = new MutationObserver(() => {
+      const nextSrc = lbImg.getAttribute('src') || '';
+      if (nextSrc && nextSrc !== lastSrc) {
+        lastSrc = nextSrc;
+        lbImg.classList.add('is-switching');
+        requestAnimationFrame(() => {
+          setTimeout(() => lbImg.classList.remove('is-switching'), 45);
+        });
+      }
+    });
+    obs.observe(lbImg, { attributes: true, attributeFilter: ['src'] });
+  }
+})();
+
+
+  // Scroll-driven whiten for sticky filter-bar over photo stream
+  (function initFilterBarScrollWhiten() {
+    const bar = document.querySelector('.filter-bar');
+    if (!bar) return;
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const threshold = 48;
+      const scrolled = (window.scrollY || window.pageYOffset || 0) > threshold;
+      bar.classList.toggle('is-scrolled', scrolled);
+    };
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    }, { passive: true });
+    update();
+  })();
